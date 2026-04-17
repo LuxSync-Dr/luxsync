@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="description" content="LuxSync Pricing — Smart lighting plans from Free to Pro. Fight winter blues with AI circadian lighting. Helsinki, Finland."/>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Choose Your Plan — LuxSync</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&family=DM+Mono:wght@300;400&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!--
+    ══════════════════════════════════════════════════
+    STRIPE SETUP INSTRUCTIONS (takes 10 minutes):
+    1. Go to https://stripe.com → create free account
+    2. Dashboard → Products → Add Product:
+       - "LuxSync Smart" → €4.99/month recurring
+       - "LuxSync Pro"   → €9.99/month recurring
+    3. Each product has a "Payment link" button → copy the URL
+    4. Replace the STRIPE_LINK_SMART and STRIPE_LINK_PRO values below
+    ══════════════════════════════════════════════════
+  -->
+  <script>
+    // ── REPLACE THESE WITH YOUR STRIPE PAYMENT LINKS ──
+    const STRIPE_LINK_SMART = 'https://buy.stripe.com/fZu5kE14o9VQeAk2gs8g000';
+    const STRIPE_LINK_PRO   = 'https://buy.stripe.com/6oU6oIaEY5FAeAk3kw8g001';
+
+    function goToCheckout(plan) {
+      if (plan === 'smart') window.location.href = STRIPE_LINK_SMART;
+      if (plan === 'pro')   window.location.href = STRIPE_LINK_PRO;
+    }
+  </script>
+  <style>
+    body { background:#080c14; color:#c8d4e8; font-family:'Outfit',sans-serif; min-height:100vh; }
+    nav { position:sticky; top:0; background:rgba(8,12,20,0.95); backdrop-filter:blur(12px);
+          border-bottom:1px solid rgba(232,164,74,0.1); padding:1rem 2rem;
+          display:flex; align-items:center; justify-content:space-between; z-index:99; }
+    .card { background:rgba(17,29,53,0.5); border:1px solid rgba(232,164,74,0.12);
+            padding:2.5rem 2rem; position:relative; transition:border-color 0.3s, transform 0.3s; }
+    .card:hover { border-color:rgba(232,164,74,0.35); transform:translateY(-4px); }
+    .card.featured { background:rgba(232,164,74,0.05); border-color:rgba(232,164,74,0.4); }
+    .card.featured::before { content:'Most Popular'; position:absolute; top:-1px; left:50%;
+          transform:translateX(-50%); background:#e8a44a; color:#080c14; font-size:0.62rem;
+          letter-spacing:0.15em; text-transform:uppercase; font-weight:700; padding:0.3rem 1rem; white-space:nowrap; }
+    .btn-filled { background:#e8a44a; border:1px solid #e8a44a; color:#080c14;
+                  padding:0.9rem; font-weight:700; font-size:0.8rem; letter-spacing:0.1em;
+                  text-transform:uppercase; cursor:pointer; width:100%; transition:all 0.2s; border-radius:2px; }
+    .btn-filled:hover { background:#f0bc72; }
+    .btn-outline { background:transparent; border:1px solid rgba(232,164,74,0.3); color:#8899bb;
+                   padding:0.9rem; font-size:0.8rem; letter-spacing:0.1em; text-transform:uppercase;
+                   cursor:pointer; width:100%; transition:all 0.2s; border-radius:2px; }
+    .btn-outline:hover { border-color:#e8a44a; color:#e8a44a; }
+    .check { color:#e8a44a; }
+    .x { color:rgba(136,153,187,0.3); }
+    li { font-size:0.85rem; color:#8899bb; padding:0.45rem 0;
+         border-bottom:1px solid rgba(255,255,255,0.04); display:flex; align-items:center; gap:0.6rem; }
+    .stripe-badge { display:flex; align-items:center; justify-content:center; gap:0.5rem;
+                    font-family:'DM Mono',monospace; font-size:0.65rem; color:#8899bb;
+                    opacity:0.5; margin-top:1rem; }
+  
+@media(max-width:768px){
+  body{font-size:15px}
+  main{padding:3rem 1rem!important}
+  h1{font-size:clamp(1.8rem,6vw,3rem)!important}
+  nav{padding:0.75rem 1rem!important}
+  footer{flex-direction:column;text-align:center}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" style="font-family:'Cormorant Garamond',serif;font-size:1.4rem;color:#e8a44a;letter-spacing:0.1em;">LuxSync</a>
+  <a href="index.html" style="font-size:0.75rem;color:#8899bb;letter-spacing:0.1em;text-transform:uppercase;">← Back</a>
+</nav>
+
+<main style="max-width:900px;margin:0 auto;padding:5rem 1.5rem;text-align:center;">
+
+  <!-- Header -->
+  <p style="font-family:'DM Mono',monospace;font-size:0.65rem;letter-spacing:0.3em;color:#e8a44a;opacity:0.7;text-transform:uppercase;margin-bottom:0.75rem;">Secure Checkout via Stripe</p>
+  <h1 style="font-family:'Cormorant Garamond',serif;font-size:clamp(2rem,5vw,3.5rem);font-weight:300;color:#fff;margin-bottom:0.75rem;">Choose your plan</h1>
+  <p style="color:#8899bb;font-size:0.95rem;margin-bottom:3.5rem;">30-day free trial on Smart & Pro. Cancel anytime. Prices include Finnish VAT.</p>
+
+  <!-- Plans grid -->
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:2px;text-align:left;align-items:start;">
+
+    <!-- Starter -->
+    <div class="card">
+      <p style="font-family:'DM Mono',monospace;font-size:0.65rem;letter-spacing:0.3em;color:#e8a44a;opacity:0.7;text-transform:uppercase;margin-bottom:1.25rem;">Starter</p>
+      <div style="font-family:'Cormorant Garamond',serif;font-size:3rem;font-weight:300;color:#fff;line-height:1;">Free</div>
+      <p style="font-size:0.8rem;color:#8899bb;margin-bottom:2rem;">Forever</p>
+      <ul style="list-style:none;padding:0;margin-bottom:2rem;">
+        <li><span class="check">✦</span> 1 room, up to 3 bulbs</li>
+        <li><span class="check">✦</span> Manual light schedules</li>
+        <li><span class="check">✦</span> Helsinki weather sync</li>
+        <li><span class="x">—</span> <span style="opacity:0.4">Sleep tracker integration</span></li>
+        <li><span class="x">—</span> <span style="opacity:0.4">AI circadian engine</span></li>
+        <li><span class="x">—</span> <span style="opacity:0.4">Multi-room scenes</span></li>
+      </ul>
+      <button class="btn-outline" onclick="window.location.href='index.html#hero-form'">Join Free Waitlist</button>
+    </div>
+
+    <!-- Smart (featured) -->
+    <div class="card featured">
+      <p style="font-family:'DM Mono',monospace;font-size:0.65rem;letter-spacing:0.3em;color:#e8a44a;opacity:0.7;text-transform:uppercase;margin-bottom:1.25rem;">Smart</p>
+      <div style="font-family:'Cormorant Garamond',serif;font-size:3rem;font-weight:300;color:#fff;line-height:1;">€4.99</div>
+      <p style="font-size:0.8rem;color:#8899bb;margin-bottom:2rem;">per month · billed annually</p>
+      <ul style="list-style:none;padding:0;margin-bottom:2rem;">
+        <li><span class="check">✦</span> Up to 3 rooms, 15 bulbs</li>
+        <li><span class="check">✦</span> AI circadian engine</li>
+        <li><span class="check">✦</span> Sleep tracker integration</li>
+        <li><span class="check">✦</span> Helsinki live weather sync</li>
+        <li><span class="check">✦</span> Morning & evening scenes</li>
+        <li><span class="x">—</span> <span style="opacity:0.4">Multi-user household</span></li>
+      </ul>
+      <button class="btn-filled" onclick="goToCheckout('smart')">
+        Start 30-Day Free Trial →
+      </button>
+      <div class="stripe-badge">🔒 Secured by Stripe</div>
+    </div>
+
+    <!-- Pro -->
+    <div class="card">
+      <p style="font-family:'DM Mono',monospace;font-size:0.65rem;letter-spacing:0.3em;color:#e8a44a;opacity:0.7;text-transform:uppercase;margin-bottom:1.25rem;">Pro</p>
+      <div style="font-family:'Cormorant Garamond',serif;font-size:3rem;font-weight:300;color:#fff;line-height:1;">€9.99</div>
+      <p style="font-size:0.8rem;color:#8899bb;margin-bottom:2rem;">per month · billed annually</p>
+      <ul style="list-style:none;padding:0;margin-bottom:2rem;">
+        <li><span class="check">✦</span> Unlimited rooms & bulbs</li>
+        <li><span class="check">✦</span> AI circadian engine</li>
+        <li><span class="check">✦</span> Multi-user household (4)</li>
+        <li><span class="check">✦</span> Adaptive SAD therapy mode</li>
+        <li><span class="check">✦</span> API access & webhooks</li>
+        <li><span class="check">✦</span> Priority support</li>
+      </ul>
+      <button class="btn-filled" onclick="goToCheckout('pro')">
+        Start 30-Day Free Trial →
+      </button>
+      <div class="stripe-badge">🔒 Secured by Stripe</div>
+    </div>
+  </div>
+
+  <!-- Trust row -->
+  <div style="display:flex;justify-content:center;gap:2.5rem;margin-top:3rem;flex-wrap:wrap;">
+    <div style="display:flex;align-items:center;gap:0.5rem;font-size:0.78rem;color:#8899bb;">
+      <span style="color:#e8a44a;">🔒</span> SSL Encrypted
+    </div>
+    <div style="display:flex;align-items:center;gap:0.5rem;font-size:0.78rem;color:#8899bb;">
+      <span style="color:#e8a44a;">↩</span> 14-day EU refund right
+    </div>
+    <div style="display:flex;align-items:center;gap:0.5rem;font-size:0.78rem;color:#8899bb;">
+      <span style="color:#e8a44a;">✕</span> Cancel anytime
+    </div>
+    <div style="display:flex;align-items:center;gap:0.5rem;font-size:0.78rem;color:#8899bb;">
+      <span style="color:#e8a44a;">🇫🇮</span> GDPR compliant
+    </div>
+  </div>
+
+  <p style="font-size:0.72rem;color:#8899bb;opacity:0.4;margin-top:2rem;font-family:'DM Mono',monospace;">
+    By subscribing you agree to our <a href="terms.html" style="color:#e8a44a;">Terms of Service</a> and <a href="privacy.html" style="color:#e8a44a;">Privacy Policy</a>
+  </p>
+</main>
+
+</body>
+</html>

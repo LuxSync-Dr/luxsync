@@ -1,0 +1,2346 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" id="htmlRoot">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <title>LuxSync — AI Circadian Lighting for Helsinki &amp; Nordic Life</title>
+  <meta name="description" content="LuxSync uses AI to sync your smart home lighting with sleep data and local weather to combat Winter Blues. For Helsinki and the Nordic countries.">
+  <meta name="keywords" content="Winter Fatigue Helsinki, SAD Lighting Automation, Smart Home Finland, circadian rhythm lighting, seasonal affective disorder">
+  <meta name="author" content="LuxSync Oy">
+  <meta name="robots" content="index, follow">
+  <meta property="og:title" content="LuxSync — AI Circadian Lighting for Helsinki &amp; Nordic Life">
+  <meta property="og:description" content="Fight Winter Blues with AI-powered lighting that adapts to your sleep and Helsinki's weather.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://luxsync.fi">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="LuxSync — AI Circadian Lighting">
+  <link rel="canonical" href="https://luxsync.fi">
+
+  <!-- Fonts — preloaded for performance -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Mono:wght@300;400&family=Outfit:wght@300;400;500;600&family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet">
+
+  <style>
+/* ── CSS Variables ── */
+    :root {
+      --midnight: #080c14; --deep: #0d1520; --card: #0f1825;
+      --amber: #e8a44a; --amber-light: #f2c47a; --amber-glow: #ffd08a;
+      --muted: #8899bb; --muted-dim: #4a5a78;
+      --border: rgba(136,153,187,0.12); --border-warm: rgba(232,164,74,0.2);
+      --green: #4ade80; --red: #f87171; --blue: #60a5fa;
+      --font-body: 'Outfit', sans-serif;
+      --font-display: 'Cormorant Garamond', serif;
+      --font-mono: 'DM Mono', monospace;
+      --font-ar: 'Tajawal', sans-serif;
+    }
+
+    /* ── RTL (Arabic) overrides ── */
+    [dir="rtl"] { --font-body: 'Tajawal', sans-serif; }
+    [dir="rtl"] .nav-links { flex-direction: row-reverse; }
+    [dir="rtl"] .lang-switcher { direction: ltr; }
+    [dir="rtl"] .hero-form { flex-direction: row-reverse; }
+    [dir="rtl"] .hero-input { border-radius: 0 4px 4px 0; border-left: none; border-right: 1px solid var(--border); }
+    [dir="rtl"] .btn-primary { border-radius: 4px 0 0 4px; }
+    [dir="rtl"] .step-num, [dir="rtl"] .section-badge { letter-spacing: 0.05em; }
+    [dir="rtl"] .log-line { flex-direction: row-reverse; }
+    [dir="rtl"] .dash-status { flex-direction: row-reverse; }
+    [dir="rtl"] .gear-link { flex-direction: row-reverse; }
+    [dir="rtl"] footer { flex-direction: row-reverse; }
+    [dir="rtl"] .mobile-menu a { text-align: right; }
+
+    /* ── Reset & Base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--midnight); color: #c8d4e8;
+      font-family: var(--font-body); font-weight: 300; overflow-x: hidden;
+    }
+    body::before {
+      content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 1;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+      opacity: 0.025;
+    }
+    ::-webkit-scrollbar { width: 3px; }
+    ::-webkit-scrollbar-track { background: var(--midnight); }
+    ::-webkit-scrollbar-thumb { background: var(--amber); border-radius: 2px; }
+
+    /* ── Sunrise Intro ── */
+    #sunriseCanvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 9999; pointer-events: none; }
+    #sunriseOverlay {
+      position: fixed; inset: 0; z-index: 9998;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      opacity: 1; transition: opacity 1.5s ease;
+    }
+    #sunriseOverlay.hidden { opacity: 0; pointer-events: none; }
+    .sunrise-logo {
+      font-family: var(--font-display); font-size: clamp(2rem,6vw,4rem); font-weight: 300;
+      letter-spacing: 0.3em; color: rgba(232,164,74,0); text-transform: uppercase; transition: color 2s ease;
+    }
+    .sunrise-tagline {
+      font-family: var(--font-body); font-weight: 300; font-size: clamp(0.7rem,2vw,0.9rem);
+      letter-spacing: 0.5em; color: rgba(200,212,232,0); text-transform: uppercase; margin-top: 0.75rem; transition: color 2s ease;
+    }
+    .sunrise-progress { width: 80px; height: 1px; background: rgba(232,164,74,0); margin-top: 3rem; transition: background 2s ease, width 0.1s linear; }
+
+    /* ── Navigation ── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      padding: 0.9rem 1.5rem; display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid transparent; transition: all 0.4s ease; gap: 1rem;
+    }
+    nav.scrolled { background: rgba(8,12,20,0.92); border-bottom-color: var(--border); backdrop-filter: blur(20px); }
+    .nav-logo { font-family: var(--font-display); font-size: 1.4rem; font-weight: 500; letter-spacing: 0.2em; color: var(--amber); text-decoration: none; flex-shrink: 0; }
+    .nav-links { display: flex; align-items: center; gap: 1.5rem; flex: 1; justify-content: center; }
+    .nav-links a { font-size: 0.72rem; font-weight: 400; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); text-decoration: none; transition: color 0.3s; white-space: nowrap; }
+    .nav-links a:hover { color: var(--amber); }
+    .nav-right { display: flex; align-items: center; gap: 0.75rem; flex-shrink: 0; }
+
+    /* Language Switcher */
+    .lang-switcher { display: flex; align-items: center; gap: 2px; background: rgba(8,12,20,0.6); border: 1px solid var(--border); border-radius: 4px; padding: 3px; }
+    .lang-btn { font-family: var(--font-mono); font-size: 0.62rem; padding: 0.28rem 0.5rem; border: none; background: transparent; color: var(--muted); cursor: pointer; border-radius: 2px; transition: all 0.2s; text-decoration: none; letter-spacing: 0.06em; }
+    .lang-btn.active { background: var(--amber); color: var(--midnight); font-weight: 700; }
+    .lang-btn:not(.active):hover { color: var(--amber); }
+    .nav-cta { background: transparent; border: 1px solid var(--border-warm); color: var(--amber); padding: 0.45rem 1.1rem; font-family: var(--font-body); font-size: 0.72rem; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; border-radius: 3px; transition: all 0.2s; white-space: nowrap; }
+    .nav-cta:hover { background: var(--amber); color: var(--midnight); }
+
+    /* Mobile Nav */
+    .hamburger { display: none; background: none; border: none; cursor: pointer; padding: 4px; width: 32px; height: 32px; flex-direction: column; justify-content: center; align-items: center; gap: 5px; }
+    .hamburger span { display: block; width: 22px; height: 1.5px; background: var(--amber); transition: all 0.35s cubic-bezier(.4,0,.2,1); transform-origin: center; }
+    .hamburger.open span:nth-child(1) { transform: translateY(6.5px) rotate(45deg); }
+    .hamburger.open span:nth-child(2) { opacity: 0; transform: scaleX(0); }
+    .hamburger.open span:nth-child(3) { transform: translateY(-6.5px) rotate(-45deg); }
+    .mobile-menu { display: none; position: fixed; top: 58px; left: 0; right: 0; background: rgba(8,12,20,0.98); border-bottom: 1px solid var(--border); padding: 1.5rem; z-index: 99; flex-direction: column; gap: 0.75rem; backdrop-filter: blur(20px); }
+    .mobile-menu.open { display: flex; }
+    .mobile-menu a { font-size: 0.88rem; color: var(--muted); text-decoration: none; padding: 0.5rem 0; border-bottom: 1px solid rgba(255,255,255,0.04); transition: color 0.2s; }
+    .mobile-menu a:hover { color: var(--amber); }
+    .mobile-lang { display: flex; gap: 0.4rem; padding: 0.5rem 0; }
+
+    /* ── Hero ── */
+    #hero { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; overflow: hidden; padding: 8rem 2rem 6rem; text-align: center; }
+    .hero-bg { position: absolute; inset: 0; background: radial-gradient(ellipse 120% 60% at 50% 100%, rgba(232,164,74,0.06) 0%, transparent 70%), radial-gradient(ellipse 60% 40% at 50% 100%, rgba(180,80,20,0.04) 0%, transparent 60%); }
+    .hero-lines { position: absolute; inset: 0; overflow: hidden; opacity: 0.03; background-image: repeating-linear-gradient(0deg, transparent, transparent 59px, rgba(136,153,187,1) 60px); }
+    .hero-badge { font-family: var(--font-mono); font-size: 0.65rem; letter-spacing: 0.35em; text-transform: uppercase; color: var(--amber); border: 1px solid var(--border-warm); padding: 0.4rem 1rem; border-radius: 100px; margin-bottom: 2.5rem; opacity: 0; animation: fadeUp 0.8s ease 3.5s forwards; }
+    .hero-title { font-family: var(--font-display); font-size: clamp(2.8rem,7vw,6.5rem); font-weight: 300; line-height: 1.05; max-width: 900px; color: #e8eef5; opacity: 0; animation: fadeUp 1s ease 3.8s forwards; }
+    .hero-title em { font-style: italic; color: var(--amber); }
+    .hero-sub { font-size: clamp(1rem,2vw,1.15rem); font-weight: 300; line-height: 1.7; max-width: 560px; color: var(--muted); margin-top: 1.75rem; opacity: 0; animation: fadeUp 1s ease 4.1s forwards; }
+    .hero-form { display: flex; gap: 0; margin-top: 3rem; max-width: 480px; width: 100%; opacity: 0; animation: fadeUp 1s ease 4.4s forwards; }
+    .hero-input { flex: 1; background: rgba(15,24,37,0.8); border: 1px solid var(--border); border-right: none; color: #c8d4e8; padding: 0.9rem 1.25rem; font-family: var(--font-body); font-size: 0.9rem; outline: none; border-radius: 4px 0 0 4px; transition: border-color 0.3s; }
+    .hero-input:focus { border-color: var(--amber); }
+    .hero-input::placeholder { color: var(--muted-dim); }
+    .btn-primary { background: var(--amber); color: var(--midnight); padding: 0.9rem 1.5rem; font-family: var(--font-body); font-size: 0.85rem; font-weight: 600; letter-spacing: 0.05em; border: none; cursor: pointer; border-radius: 0 4px 4px 0; white-space: nowrap; transition: background 0.3s; }
+    .btn-primary:hover { background: var(--amber-light); }
+    .hero-note { font-size: 0.75rem; color: var(--muted-dim); margin-top: 0.75rem; opacity: 0; animation: fadeUp 1s ease 4.7s forwards; }
+    .success-msg { display: none; background: rgba(232,164,74,0.08); border: 1px solid rgba(232,164,74,0.3); padding: 1rem 2rem; border-radius: 4px; color: var(--amber-light); font-size: 0.95rem; margin-top: 1.5rem; max-width: 480px; }
+    .scroll-hint { position: absolute; bottom: 2.5rem; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 0.5rem; opacity: 0; animation: fadeUp 1s ease 5.2s forwards; }
+    .scroll-hint span { font-family: var(--font-mono); font-size: 0.6rem; letter-spacing: 0.3em; color: var(--muted-dim); text-transform: uppercase; }
+    .scroll-line { width: 1px; height: 40px; background: linear-gradient(to bottom, var(--amber), transparent); animation: scrollPulse 2s ease-in-out infinite; }
+
+    /* ── Shared Section Styles ── */
+    .section-badge { font-family: var(--font-mono); font-size: 0.65rem; letter-spacing: 0.35em; text-transform: uppercase; color: var(--amber); margin-bottom: 1rem; display: block; }
+    .section-title { font-family: var(--font-display); font-size: clamp(2rem,5vw,3.5rem); font-weight: 300; line-height: 1.1; color: #e8eef5; }
+    .section-sub { font-size: 1rem; font-weight: 300; color: var(--muted); line-height: 1.7; max-width: 540px; }
+    section { padding: 5.5rem 2rem; position: relative; z-index: 2; }
+    .container { max-width: 1100px; margin: 0 auto; }
+    .divider { width: 100%; height: 1px; background: linear-gradient(to right, transparent, var(--border), transparent); }
+
+    /* ── Simulator ── */
+    #simulator { background: var(--deep); }
+    .sim-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 2rem; }
+    .sim-label { font-family: var(--font-mono); font-size: 0.65rem; letter-spacing: 0.25em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.75rem; display: block; }
+    /* Touch-friendly sliders — prevent scroll-hijack on mobile */
+    .sim-range {
+      -webkit-appearance: none; appearance: none;
+      width: 100%; height: 4px;
+      background: var(--border); border-radius: 100px;
+      outline: none; cursor: pointer;
+      touch-action: none;
+      -webkit-tap-highlight-color: transparent;
+      margin: 0.3rem 0;
+    }
+    .sim-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 24px; height: 24px;
+      border-radius: 50%; background: var(--amber); cursor: pointer;
+      box-shadow: 0 0 0 3px rgba(232,164,74,0.2), 0 0 12px rgba(232,164,74,0.4);
+      transition: box-shadow 0.15s ease;
+    }
+    .sim-range:active::-webkit-slider-thumb {
+      box-shadow: 0 0 0 7px rgba(232,164,74,0.2), 0 0 20px rgba(232,164,74,0.5);
+    }
+    .sim-range::-moz-range-thumb {
+      width: 24px; height: 24px; border-radius: 50%;
+      background: var(--amber); cursor: pointer; border: none;
+      box-shadow: 0 0 12px rgba(232,164,74,0.4);
+    }
+    .slider-wrap { padding: 0.4rem 0; }
+    .sim-select { background: rgba(8,12,20,0.6); border: 1px solid var(--border); color: #c8d4e8; padding: 0.6rem 1rem; font-family: var(--font-body); font-size: 0.9rem; border-radius: 4px; outline: none; cursor: pointer; width: 100%; }
+    .sim-select:focus { border-color: var(--amber); }
+    .recipe-display { background: rgba(8,12,20,0.6); border: 1px solid var(--border-warm); border-radius: 8px; padding: 1.25rem; text-align: center; }
+    .recipe-value { font-family: var(--font-display); font-size: 2.2rem; font-weight: 300; color: var(--amber); line-height: 1; }
+    .recipe-unit { font-family: var(--font-mono); font-size: 0.65rem; color: var(--muted); letter-spacing: 0.15em; display: block; margin-top: 0.25rem; }
+    .light-preview { width: 100%; height: 160px; border-radius: 8px; position: relative; overflow: hidden; border: 1px solid var(--border); }
+
+    /* ── Circadian Score Ring ── */
+    .score-ring-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; }
+    .score-ring-label { font-family: var(--font-mono); font-size: 0.6rem; letter-spacing: 0.2em; color: var(--muted); text-transform: uppercase; }
+
+    /* ── Dashboard ── */
+    #dashboard { background: var(--midnight); }
+    .dash-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1.5px; }
+    .dash-card { background: var(--card); border: 1px solid var(--border); padding: 1.75rem; position: relative; overflow: hidden; transition: border-color 0.3s; }
+    .dash-card:hover { border-color: var(--border-warm); }
+    .dash-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: linear-gradient(to right, transparent, rgba(232,164,74,0.3), transparent); }
+    .dash-label { font-family: var(--font-mono); font-size: 0.6rem; letter-spacing: 0.25em; text-transform: uppercase; color: var(--muted-dim); margin-bottom: 0.75rem; }
+    .dash-value { font-family: var(--font-display); font-size: 2.6rem; font-weight: 300; color: var(--amber); line-height: 1; }
+    .dash-unit { font-family: var(--font-mono); font-size: 0.62rem; color: var(--muted); letter-spacing: 0.1em; }
+    .dash-status { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.75rem; }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--amber); animation: statusPulse 2s ease-in-out infinite; flex-shrink: 0; }
+    .status-text { font-size: 0.72rem; color: var(--muted); }
+    .progress-bar-wrap { height: 3px; background: var(--border); border-radius: 100px; margin-top: 0.6rem; overflow: hidden; }
+    .progress-bar-fill { height: 100%; border-radius: 100px; background: linear-gradient(to right, var(--amber), var(--amber-light)); transition: width 1s ease; }
+
+    /* ── AI Log ── */
+    .ai-log { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 1.25rem; font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); max-height: 200px; overflow-y: auto; }
+    .log-line { padding: 0.3rem 0; border-bottom: 1px solid rgba(255,255,255,0.03); display: flex; gap: 0.75rem; align-items: flex-start; }
+    .log-time { color: var(--amber); opacity: 0.7; flex-shrink: 0; white-space: nowrap; }
+    .log-type { font-size: 0.6rem; padding: 0.1rem 0.35rem; border-radius: 2px; flex-shrink: 0; margin-top: 1px; text-transform: uppercase; letter-spacing: 0.05em; }
+    .log-type.weather { background: rgba(96,165,250,0.15); color: var(--blue); }
+    .log-type.circadian { background: rgba(232,164,74,0.15); color: var(--amber); }
+    .log-type.decision { background: rgba(74,222,128,0.12); color: var(--green); }
+    .log-type.user { background: rgba(248,113,113,0.12); color: var(--red); }
+    .log-severity-warning { border-left: 2px solid rgba(248,113,113,0.5); padding-left: 0.5rem; }
+    .log-severity-critical { border-left: 2px solid var(--red); padding-left: 0.5rem; }
+    .log-msg { line-height: 1.5; }
+
+    /* ── Sun Arc Canvas ── */
+    #sunArcCanvas { width: 100%; border-radius: 8px; background: rgba(8,12,20,0.6); border: 1px solid var(--border); }
+
+    /* ── Steps (How It Works) ── */
+    #how { background: var(--deep); }
+    .steps-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5px; margin-top: 3.5rem; }
+    .step-card { background: var(--midnight); border: 1px solid var(--border); padding: 2.5rem 2rem; opacity: 0; transform: translateY(30px); transition: all 0.7s cubic-bezier(.16,1,.3,1); }
+    .step-card.visible { opacity: 1; transform: translateY(0); }
+    .step-card:nth-child(2) { transition-delay: 0.1s; } .step-card:nth-child(3) { transition-delay: 0.2s; }
+    .step-num { font-family: var(--font-mono); font-size: 0.6rem; letter-spacing: 0.3em; color: var(--amber); opacity: 0.6; margin-bottom: 1.5rem; }
+    .step-icon { width: 52px; height: 52px; border: 1px solid var(--border-warm); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-bottom: 1.5rem; font-size: 1.4rem; background: rgba(232,164,74,0.04); }
+    .step-title { font-family: var(--font-display); font-size: 1.5rem; font-weight: 400; color: #e8eef5; margin-bottom: 0.75rem; }
+    .step-desc { font-size: 0.86rem; color: var(--muted); line-height: 1.7; }
+
+    /* ── Gear ── */
+    #gear { background: var(--midnight); }
+    .gear-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.5px; margin-top: 3rem; }
+    .gear-card { background: var(--deep); border: 1px solid var(--border); padding: 2rem; display: flex; flex-direction: column; transition: border-color 0.3s, transform 0.3s; }
+    .gear-card:hover { border-color: var(--border-warm); transform: translateY(-4px); }
+    .gear-badge { font-family: var(--font-mono); font-size: 0.6rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--amber); background: rgba(232,164,74,0.08); border: 1px solid var(--border-warm); padding: 0.25rem 0.6rem; width: fit-content; margin-bottom: 1rem; }
+    .gear-icon { font-size: 2.5rem; margin-bottom: 0.75rem; }
+    .gear-brand { font-family: var(--font-display); font-size: 1.5rem; font-weight: 400; color: #e8eef5; margin-bottom: 0.25rem; }
+    .gear-model { font-size: 0.78rem; color: var(--muted); margin-bottom: 0.75rem; font-family: var(--font-mono); }
+    .gear-desc { font-size: 0.82rem; color: var(--muted); line-height: 1.65; flex: 1; margin-bottom: 1.25rem; }
+    .gear-link { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.73rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--amber); text-decoration: none; border-bottom: 1px solid rgba(232,164,74,0.3); padding-bottom: 2px; width: fit-content; transition: border-color 0.2s; }
+    .gear-link:hover { border-color: var(--amber); }
+
+    /* ── Pricing ── */
+    #pricing { background: var(--deep); }
+    .pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1.5px; margin-top: 3rem; align-items: start; }
+    .price-card { background: var(--card); border: 1px solid var(--border); padding: 2.5rem 2rem; position: relative; }
+    .price-card.featured { background: rgba(232,164,74,0.04); border-color: rgba(232,164,74,0.35); }
+    .price-card.featured::before { content: attr(data-label); position: absolute; top: -1px; left: 50%; transform: translateX(-50%); background: var(--amber); color: var(--midnight); font-size: 0.62rem; letter-spacing: 0.15em; text-transform: uppercase; font-weight: 700; padding: 0.3rem 1rem; white-space: nowrap; }
+    .price-tier { font-family: var(--font-mono); font-size: 0.65rem; letter-spacing: 0.3em; text-transform: uppercase; color: var(--amber); opacity: 0.7; margin-bottom: 1.25rem; }
+    .price-amount { font-family: var(--font-display); font-size: 3rem; font-weight: 300; color: #e8eef5; line-height: 1; margin-bottom: 0.5rem; }
+    .price-period { font-size: 0.8rem; color: var(--muted); margin-bottom: 2rem; }
+    .price-features { list-style: none; margin-bottom: 2rem; }
+    .price-features li { font-size: 0.84rem; color: var(--muted); padding: 0.45rem 0; border-bottom: 1px solid rgba(255,255,255,0.04); display: flex; align-items: center; gap: 0.6rem; }
+    .price-features .check { color: var(--amber); font-size: 0.7rem; flex-shrink: 0; }
+    .price-features .x { color: rgba(136,153,187,0.25); font-size: 0.7rem; flex-shrink: 0; }
+    .price-btn { width: 100%; padding: 0.85rem; border-radius: 2px; font-size: 0.78rem; letter-spacing: 0.1em; text-transform: uppercase; font-family: var(--font-body); font-weight: 500; cursor: pointer; transition: all 0.2s; }
+    .price-btn-outline { background: transparent; border: 1px solid rgba(232,164,74,0.25); color: var(--muted); }
+    .price-btn-outline:hover { border-color: var(--amber); color: var(--amber); }
+    .price-btn-filled { background: var(--amber); border: 1px solid var(--amber); color: var(--midnight); font-weight: 600; }
+    .price-btn-filled:hover { background: var(--amber-light); }
+
+    /* ── Footer ── */
+    footer { background: var(--midnight); border-top: 1px solid var(--border); padding: 1.75rem 2rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; position: relative; z-index: 2; }
+    .foot-logo { font-family: var(--font-display); font-size: 1.2rem; color: var(--amber); letter-spacing: 0.12em; }
+
+    /* ── Animations ── */
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes scrollPulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+    @keyframes statusPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(232,164,74,0.4); } 50% { box-shadow: 0 0 0 6px rgba(232,164,74,0); } }
+    @keyframes logFadeIn { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: translateX(0); } }
+
+    /* ── Responsive ── */
+    @media (max-width: 900px) {
+      .nav-links { display: none; } .nav-cta { display: none; } .lang-switcher { display: none; }
+      .hamburger { display: flex; }
+    }
+    @media (max-width: 600px) {
+      .hero-form { flex-direction: column; }
+      .hero-input { border-right: 1px solid var(--border); border-bottom: none; border-radius: 4px 4px 0 0; }
+      .btn-primary { border-radius: 0 0 4px 4px; }
+      [dir="rtl"] .hero-input { border-left: 1px solid var(--border); border-bottom: none; border-radius: 4px 4px 0 0; }
+      .sim-grid { grid-template-columns: 1fr !important; }
+      .dash-two-col { grid-template-columns: 1fr !important; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══ SUNRISE INTRO ═══ -->
+<canvas id="sunriseCanvas"></canvas>
+<div id="sunriseOverlay">
+  <div class="sunrise-logo" id="sLogo">LuxSync</div>
+  <div class="sunrise-tagline" id="sTagline">AI · Light · Life</div>
+  <div class="sunrise-progress" id="sProgress"></div>
+</div>
+
+<!-- ═══ NAV ═══ -->
+<nav id="navbar">
+  <a href="index.html" class="nav-logo">LuxSync</a>
+  <div class="nav-links">
+    <a href="#simulator" data-i18n="nav_sim">Simulator</a>
+    <a href="#dashboard" data-i18n="nav_dash">AI Dashboard</a>
+    <a href="#how" data-i18n="nav_how">How It Works</a>
+    <a href="#gear" data-i18n="nav_gear">Gear</a>
+    <a href="#pricing" data-i18n="nav_price">Pricing</a>
+  </div>
+  <div class="nav-right">
+    <div class="lang-switcher">
+      <button class="lang-btn" data-lang="en">EN</button>
+      <button class="lang-btn" data-lang="ar">AR</button>
+      <button class="lang-btn" data-lang="fi">FI</button>
+      <button class="lang-btn" data-lang="sv">SV</button>
+      <button class="lang-btn" data-lang="no">NO</button>
+    </div>
+    <button class="nav-cta" onclick="AppUI.scrollToForm()" data-i18n="nav_cta">Join Waitlist</button>
+  </div>
+  <button class="hamburger" id="hamburger" onclick="AppUI.toggleMenu()" aria-label="Menu">
+    <span></span><span></span><span></span>
+  </button>
+</nav>
+
+<div class="mobile-menu" id="mobileMenu">
+  <a href="#simulator" onclick="AppUI.toggleMenu()" data-i18n="nav_sim">Simulator</a>
+  <a href="#dashboard" onclick="AppUI.toggleMenu()" data-i18n="nav_dash">AI Dashboard</a>
+  <a href="#how" onclick="AppUI.toggleMenu()" data-i18n="nav_how">How It Works</a>
+  <a href="#gear" onclick="AppUI.toggleMenu()" data-i18n="nav_gear">Gear</a>
+  <a href="#pricing" onclick="AppUI.toggleMenu()" data-i18n="nav_price">Pricing</a>
+  <div class="mobile-lang">
+    <button class="lang-btn" data-lang="en">EN</button>
+    <button class="lang-btn" data-lang="ar">AR</button>
+    <button class="lang-btn" data-lang="fi">FI</button>
+    <button class="lang-btn" data-lang="sv">SV</button>
+    <button class="lang-btn" data-lang="no">NO</button>
+  </div>
+</div>
+
+<!-- ═══ HERO ═══ -->
+<section id="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-lines"></div>
+  <div class="hero-badge" data-i18n="hero_badge">Helsinki · AI Circadian Lighting · Nordic</div>
+  <h1 class="hero-title"><span data-i18n="hero_t1">Your home</span><br><em data-i18n="hero_t2">rises with the sun</em></h1>
+  <p class="hero-sub" data-i18n="hero_sub">LuxSync reads your sleep data and Helsinki's sky — then orchestrates your smart lights to mimic the circadian rhythm that winter steals from you.</p>
+  <div class="hero-form" id="hero-form">
+    <input class="hero-input" type="email" id="emailInput" data-i18n-placeholder="hero_placeholder" placeholder="your@email.com" autocomplete="email"/>
+    <button class="btn-primary" onclick="AppUI.submitWaitlist('emailInput','hero-form','successMsg')" data-i18n="hero_cta">Reserve Spot</button>
+  </div>
+  <div class="success-msg" id="successMsg">✦ <span data-i18n="hero_success">You are on the list! We will reach out before winter.</span></div>
+  <p class="hero-note" data-i18n="hero_note">No credit card · Early access pricing guaranteed</p>
+  <div class="scroll-hint"><span data-i18n="scroll">scroll</span><div class="scroll-line"></div></div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ═══ SIMULATOR ═══ -->
+<section id="simulator">
+  <div class="container">
+    <div style="text-align:center;margin-bottom:3rem;">
+      <span class="section-badge" data-i18n="sim_badge">Interactive · Light Simulator</span>
+      <h2 class="section-title"><span data-i18n="sim_t1">See your light recipe</span> <em style="font-style:italic;color:var(--amber)" data-i18n="sim_t2">before you subscribe</em></h2>
+      <p class="section-sub" style="margin:1rem auto 0;" data-i18n="sim_sub">Adjust the controls to simulate what LuxSync would prescribe for your morning.</p>
+    </div>
+
+    <div class="sim-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:2rem;">
+      <!-- Controls -->
+      <div class="sim-card">
+        <div style="margin-bottom:1.75rem;">
+          <span class="sim-label" data-i18n="sim_wake">Wake Time</span>
+          <div style="display:flex;justify-content:space-between;margin-bottom:0.5rem;">
+            <span style="font-family:var(--font-mono);font-size:0.8rem;color:#c8d4e8;" id="wakeDisplay">06:30</span>
+            <span style="font-family:var(--font-mono);font-size:0.7rem;color:var(--muted);">HH:MM</span>
+          </div>
+          <div class="slider-wrap"><input class="sim-range" type="range" min="4" max="10" value="6.5" step="0.5" id="wakeSlider" oninput="AppState.user.wakeHour=parseFloat(this.value);LuxSyncEngine.trigger('user')"/></div>
+        </div>
+        <div style="margin-bottom:1.75rem;">
+          <span class="sim-label" data-i18n="sim_season">Season / Month</span>
+          <select class="sim-select" id="seasonSelect" onchange="AppState.user.month=this.value;LuxSyncEngine.trigger('user')">
+            <option value="jan" data-i18n="month_jan">January — 6.0h</option>
+            <option value="feb" data-i18n="month_feb">February — 8.6h</option>
+            <option value="mar">March — 11.7h</option>
+            <option value="apr">April — 14.5h</option>
+            <option value="may">May — 17.3h</option>
+            <option value="jun">June — 18.9h</option>
+            <option value="jul">July — 18.0h</option>
+            <option value="aug">August — 15.3h</option>
+            <option value="sep">September — 12.2h</option>
+            <option value="oct" selected>October — 9.2h</option>
+            <option value="nov">November — 6.6h</option>
+            <option value="dec">December — 5.7h</option>
+          </select>
+        </div>
+        <div style="margin-bottom:1.75rem;">
+          <span class="sim-label" data-i18n="sim_mood">Energy Level</span>
+          <div style="display:flex;justify-content:space-between;margin-bottom:0.5rem;">
+            <span style="font-family:var(--font-mono);font-size:0.8rem;color:#c8d4e8;" id="moodDisplay">6 / 10</span>
+          </div>
+          <div class="slider-wrap"><input class="sim-range" type="range" min="1" max="10" value="6" id="moodSlider" oninput="AppState.user.energyLevel=parseInt(this.value);LuxSyncEngine.trigger('user')"/></div>
+        </div>
+        <!-- Circadian Score Ring -->
+        <div class="score-ring-wrap">
+          <canvas id="scoreRing" width="120" height="120"></canvas>
+          <span class="score-ring-label" data-i18n="sim_score_label">Circadian Score</span>
+        </div>
+      </div>
+
+      <!-- Output Panel -->
+      <div style="display:flex;flex-direction:column;gap:1.25rem;">
+        <!-- Live room preview -->
+        <div class="light-preview"><canvas id="roomCanvas" style="position:absolute;inset:0;width:100%;height:100%;"></canvas></div>
+        <!-- Recipe values -->
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1px;">
+          <div class="recipe-display"><div class="recipe-value" id="kelvinVal">3200</div><span class="recipe-unit" data-i18n="r_kelvin">Kelvin</span></div>
+          <div class="recipe-display"><div class="recipe-value" id="brightnessVal">72</div><span class="recipe-unit" data-i18n="r_bright">% bright</span></div>
+          <div class="recipe-display"><div class="recipe-value" id="durationVal">45</div><span class="recipe-unit" data-i18n="r_ramp">min ramp</span></div>
+        </div>
+        <!-- Phase indicator -->
+        <div style="background:rgba(232,164,74,0.04);border:1px solid var(--border-warm);border-radius:8px;padding:1.1rem;">
+          <p style="font-family:var(--font-mono);font-size:0.62rem;color:var(--amber);letter-spacing:0.15em;margin-bottom:0.5rem;" data-i18n="ai_note_label">✦ AI DECISION ENGINE</p>
+          <p style="font-size:0.82rem;color:var(--muted);line-height:1.6;margin-bottom:0.6rem;" id="aiDecisionNote">Processing…</p>
+          <div style="display:flex;gap:1rem;flex-wrap:wrap;">
+            <span style="font-family:var(--font-mono);font-size:0.65rem;color:var(--muted-dim);" data-i18n="phase_label">Phase:</span>
+            <span style="font-family:var(--font-mono);font-size:0.65rem;color:var(--amber);" id="circPhase">—</span>
+            <span style="font-family:var(--font-mono);font-size:0.65rem;color:var(--muted-dim);" data-i18n="alert_label">Alertness:</span>
+            <span style="font-family:var(--font-mono);font-size:0.65rem;color:var(--green);" id="circAlert">—</span>
+          </div>
+        </div>
+        <!-- Hardware Hook Buttons + Auto Mode Toggle -->
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+          <button onclick="HardwareHooks.connectToAppleHealth()" style="flex:1;background:rgba(96,165,250,0.08);border:1px solid rgba(96,165,250,0.25);color:var(--blue);padding:0.5rem;font-size:0.68rem;font-family:var(--font-mono);letter-spacing:0.08em;cursor:pointer;border-radius:3px;transition:all 0.2s;white-space:nowrap;" data-i18n="hw_apple">⌚ Apple Health</button>
+          <button onclick="HardwareHooks.connectToOura()" style="flex:1;background:rgba(74,222,128,0.06);border:1px solid rgba(74,222,128,0.2);color:var(--green);padding:0.5rem;font-size:0.68rem;font-family:var(--font-mono);letter-spacing:0.08em;cursor:pointer;border-radius:3px;transition:all 0.2s;white-space:nowrap;" data-i18n="hw_oura">💍 Oura Ring</button>
+          <button onclick="HardwareHooks.syncWithPhilipsHue()" style="flex:1;background:rgba(232,164,74,0.06);border:1px solid var(--border-warm);color:var(--amber);padding:0.5rem;font-size:0.68rem;font-family:var(--font-mono);letter-spacing:0.08em;cursor:pointer;border-radius:3px;transition:all 0.2s;white-space:nowrap;" data-i18n="hw_hue">💡 Hue Sync</button>
+        </div>
+
+        <!-- Auto Mode Toggle -->
+        <button
+          id="autoModeBtn"
+          onclick="LuxSyncEngine.toggleAutoMode()"
+          style="width:100%;display:flex;align-items:center;justify-content:space-between;
+                 background:rgba(8,12,20,0.6);border:1px solid var(--border);
+                 border-radius:4px;padding:0.6rem 1rem;cursor:pointer;
+                 transition:all 0.3s;margin-top:0;"
+        >
+          <span style="font-family:var(--font-mono);font-size:0.65rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--muted);" data-i18n="auto_mode_label">AUTO MODE</span>
+          <span id="autoModeIndicator" style="display:flex;align-items:center;gap:0.5rem;">
+            <span id="autoModeDot" style="width:8px;height:8px;border-radius:50%;background:var(--muted-dim);transition:background 0.3s;"></span>
+            <span id="autoModeStatus" style="font-family:var(--font-mono);font-size:0.65rem;color:var(--muted-dim);letter-spacing:0.1em;" data-i18n="auto_off">OFF</span>
+          </span>
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ═══ LIVE DASHBOARD ═══ -->
+<section id="dashboard">
+  <div class="container">
+    <div style="text-align:center;margin-bottom:3rem;">
+      <span class="section-badge" data-i18n="dash_badge">Live · AI Engine Status</span>
+      <h2 class="section-title"><span data-i18n="dash_t1">Your circadian engine,</span><br><em style="font-style:italic;color:var(--amber)" data-i18n="dash_t2">running right now</em></h2>
+      <p class="section-sub" style="margin:1rem auto 0;" data-i18n="dash_sub">Live simulation — Helsinki, Finland. Data refreshes every 5 seconds.</p>
+    </div>
+
+    <!-- Status Cards -->
+    <div class="dash-grid" style="margin-bottom:1.5px;">
+      <div class="dash-card">
+        <div class="dash-label" data-i18n="d_sleep">Sleep Quality</div>
+        <div class="dash-value" id="dashSleep">84</div>
+        <div class="dash-unit" data-i18n="d_score">/ 100 score</div>
+        <div class="progress-bar-wrap"><div class="progress-bar-fill" id="sleepBar" style="width:84%"></div></div>
+        <div class="dash-status"><div class="status-dot"></div><span class="status-text" id="sleepSource" data-i18n="d_synced">Synced from Garmin · 06:32</span></div>
+      </div>
+      <div class="dash-card">
+        <div class="dash-label" data-i18n="d_kelvin">Current Light</div>
+        <div class="dash-value" id="dashKelvin">4200</div>
+        <div class="dash-unit" id="dashBrightUnit">Kelvin · 68%</div>
+        <div class="progress-bar-wrap"><div class="progress-bar-fill" id="kelvinBar" style="width:68%"></div></div>
+        <div class="dash-status"><div class="status-dot"></div><span class="status-text" data-i18n="d_hue">Philips Hue · Living Room</span></div>
+      </div>
+      <div class="dash-card">
+        <div class="dash-label" data-i18n="d_weather">Helsinki Sky</div>
+        <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+          <div class="dash-value" id="dashWeatherIcon">☁️</div>
+          <span id="fallbackBadge" style="display:none;font-family:var(--font-mono);font-size:0.55rem;letter-spacing:0.1em;color:var(--muted-dim);background:rgba(136,153,187,0.08);border:1px solid rgba(136,153,187,0.15);padding:0.2rem 0.4rem;border-radius:2px;white-space:nowrap;" data-i18n="fallback_badge">↻ fallback</span>
+        </div>
+        <div class="dash-unit" id="dashWeatherDetail">Loading…</div>
+        <div class="progress-bar-wrap"><div class="progress-bar-fill" id="uvBar" style="width:10%;background:linear-gradient(to right,#60a5fa,#93c5fd)"></div></div>
+        <div class="dash-status"><div class="status-dot" style="background:var(--blue)"></div><span class="status-text" data-i18n="d_fmi">Open-Meteo API · Helsinki</span></div>
+      </div>
+      <div class="dash-card">
+        <div class="dash-label" data-i18n="d_sad">SAD Risk Index</div>
+        <div class="dash-value" id="dashSAD" style="color:var(--amber-light);">Low</div>
+        <div class="dash-unit" id="dashSADDetail" data-i18n="d_comp">Fully compensated</div>
+        <div class="progress-bar-wrap"><div class="progress-bar-fill" id="sadBar" style="width:22%;background:linear-gradient(to right,#4ade80,#86efac)"></div></div>
+        <div class="dash-status"><div class="status-dot" style="background:var(--green)"></div><span class="status-text" data-i18n="d_opt">Lighting at optimal</span></div>
+      </div>
+    </div>
+
+    <!-- Sun Arc + AI Log -->
+    <div class="dash-two-col" style="display:grid;grid-template-columns:1fr 1fr;gap:1.5px;margin-top:1.5px;">
+      <!-- Sun Arc Graph -->
+      <div class="dash-card">
+        <div class="dash-label" data-i18n="d_solarArc">Solar Arc vs LuxSync Arc</div>
+        <canvas id="sunArcCanvas" height="230"></canvas>
+        <div style="display:flex;gap:1.5rem;margin-top:0.75rem;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:0.4rem;font-family:var(--font-mono);font-size:0.62rem;color:var(--muted);">
+            <div style="width:20px;height:2px;background:var(--amber);border-radius:1px;"></div><span data-i18n="arc_natural">Natural light</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:0.4rem;font-family:var(--font-mono);font-size:0.62rem;color:var(--muted);">
+            <div style="width:20px;height:2px;background:var(--blue);border-radius:1px;"></div><span data-i18n="arc_lux">LuxSync arc</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI Decision Log -->
+      <div class="dash-card">
+        <div class="dash-label" data-i18n="d_log">AI Decision Log</div>
+        <div class="ai-log" id="aiLog"></div>
+        <div style="display:flex;gap:0.5rem;margin-top:0.75rem;flex-wrap:wrap;">
+          <span style="font-family:var(--font-mono);font-size:0.6rem;padding:0.15rem 0.4rem;background:rgba(232,164,74,0.12);color:var(--amber);border-radius:2px;" data-i18n="log_live">● LIVE</span>
+          <span style="font-family:var(--font-mono);font-size:0.6rem;color:var(--muted-dim);" id="logCount">0 entries</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Today's Light Plan -->
+    <div class="dash-card" style="margin-top:1.5px;">
+      <div class="dash-label" data-i18n="d_plan">Today's Light Plan</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1rem;margin-top:0.5rem;" id="lightPlan"></div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ═══ HOW IT WORKS ═══ -->
+<section id="how">
+  <div class="container">
+    <div style="text-align:center;">
+      <span class="section-badge" data-i18n="how_badge">The System</span>
+      <h2 class="section-title"><span data-i18n="how_t1">Three invisible layers.</span><br><em style="font-style:italic;color:var(--amber)" data-i18n="how_t2">One seamless morning.</em></h2>
+    </div>
+    <div class="steps-grid">
+      <div class="step-card" id="step1">
+        <p class="step-num">01 / 03</p>
+        <div class="step-icon">🌙</div>
+        <h3 class="step-title" data-i18n="s1_t">Connect Sleep Tech</h3>
+        <p class="step-desc" data-i18n="s1_d">Pair your Garmin, Apple Watch, or Oura Ring. LuxSync reads sleep stages, wake time, and HRV — no manual input, ever.</p>
+      </div>
+      <div class="step-card" id="step2">
+        <p class="step-num">02 / 03</p>
+        <div class="step-icon">🌤</div>
+        <h3 class="step-title" data-i18n="s2_t">Local Weather Check</h3>
+        <p class="step-desc" data-i18n="s2_d">Our AI pulls live cloud cover, UV index, and sunrise data for your exact Helsinki postcode — updated hourly via the Open-Meteo API.</p>
+      </div>
+      <div class="step-card" id="step3">
+        <p class="step-num">03 / 03</p>
+        <div class="step-icon">💡</div>
+        <h3 class="step-title" data-i18n="s3_t">AI Light Calibration</h3>
+        <p class="step-desc" data-i18n="s3_d">Your Philips Hue or IKEA Trådfri lights shift colour temperature across the day — simulating a full natural solar arc, even on the darkest January mornings.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ═══ GEAR ═══ -->
+<section id="gear">
+  <div class="container">
+    <div style="text-align:center;margin-bottom:0.5rem;">
+      <span class="section-badge" data-i18n="gear_badge">Recommended Starter Kit</span>
+      <h2 class="section-title"><span data-i18n="gear_t1">Gear that works</span> <em style="font-style:italic;color:var(--amber)" data-i18n="gear_t2">out of the box</em></h2>
+    </div>
+    <div class="gear-grid">
+      <div class="gear-card">
+        <div class="gear-badge" data-i18n="gear1_badge">Lighting</div>
+        <div class="gear-icon">💡</div>
+        <h3 class="gear-brand">Philips Hue</h3>
+        <p class="gear-model">White Ambiance Starter Kit</p>
+        <p class="gear-desc" data-i18n="gear1_d">The gold standard for circadian lighting. 2700K–6500K range covers the full natural daylight spectrum.</p>
+        <a href="https://philips-hue.com" target="_blank" rel="noopener sponsored" class="gear-link" data-i18n="gear1_link">View on Philips Hue →</a>
+      </div>
+      <div class="gear-card">
+        <div class="gear-badge" style="background:rgba(100,180,255,0.08);border-color:rgba(100,180,255,0.2);color:#78b8f0;" data-i18n="gear2_badge">Budget Pick</div>
+        <div class="gear-icon">🏠</div>
+        <h3 class="gear-brand">IKEA Trådfri</h3>
+        <p class="gear-model">Gateway + Bulb Starter Kit</p>
+        <p class="gear-desc" data-i18n="gear2_d">Best value smart lighting in Finland. Compatible with HomeKit, Google Home, and the LuxSync API.</p>
+        <a href="https://www.ikea.com/fi/fi/cat/tradfri-system-29667/" target="_blank" rel="noopener sponsored" class="gear-link" data-i18n="gear2_link">View at IKEA Finland →</a>
+      </div>
+      <div class="gear-card">
+        <div class="gear-badge" style="background:rgba(180,220,180,0.08);border-color:rgba(180,220,180,0.2);color:#a0d4a0;" data-i18n="gear3_badge">Sleep Tracker</div>
+        <div class="gear-icon">⌚</div>
+        <h3 class="gear-brand">Garmin / Apple</h3>
+        <p class="gear-model">Fenix 7 · Apple Watch Series 9</p>
+        <p class="gear-desc" data-i18n="gear3_d">Both sync sleep data directly to LuxSync via Health API. Advanced sleep stage detection for precise calibration.</p>
+        <a href="https://www.garmin.com" target="_blank" rel="noopener sponsored" class="gear-link" data-i18n="gear3_link">Garmin Finland →</a>
+      </div>
+    </div>
+    <p style="text-align:center;font-size:0.72rem;color:var(--muted);opacity:0.4;margin-top:1.25rem;font-family:var(--font-mono);" data-i18n="affiliate_note">* Links may be affiliate links. No extra cost to you.</p>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ═══ PRICING ═══ -->
+<section id="pricing">
+  <div class="container">
+    <div style="text-align:center;margin-bottom:0.5rem;">
+      <span class="section-badge" data-i18n="price_badge">Pricing</span>
+      <h2 class="section-title"><span data-i18n="price_t1">Start free.</span><br><em style="font-style:italic;color:var(--amber)" data-i18n="price_t2">Unlock the full sunrise.</em></h2>
+    </div>
+    <div class="pricing-grid">
+      <div class="price-card">
+        <p class="price-tier" data-i18n="tier1">Starter</p>
+        <div class="price-amount" data-i18n="p1_price">Free</div>
+        <p class="price-period" data-i18n="p1_period">Forever</p>
+        <ul class="price-features">
+          <li><span class="check">✦</span><span data-i18n="p1_f1">1 room, up to 3 bulbs</span></li>
+          <li><span class="check">✦</span><span data-i18n="p1_f2">Manual light schedules</span></li>
+          <li><span class="check">✦</span><span data-i18n="p1_f3">Helsinki weather sync</span></li>
+          <li><span class="x">—</span><span style="opacity:0.4" data-i18n="p1_f4">Sleep tracker integration</span></li>
+          <li><span class="x">—</span><span style="opacity:0.4" data-i18n="p1_f5">AI circadian engine</span></li>
+        </ul>
+        <button class="price-btn price-btn-outline" onclick="AppUI.scrollToForm()" data-i18n="pbtn_free">Join Waitlist</button>
+      </div>
+      <div class="price-card featured" data-label="Most Popular">
+        <p class="price-tier" data-i18n="tier2">Smart</p>
+        <div class="price-amount">€4.99</div>
+        <p class="price-period" data-i18n="p_period_ann">per month · billed annually</p>
+        <ul class="price-features">
+          <li><span class="check">✦</span><span data-i18n="p2_f1">Up to 3 rooms, 15 bulbs</span></li>
+          <li><span class="check">✦</span><span data-i18n="p2_f2">AI circadian engine</span></li>
+          <li><span class="check">✦</span><span data-i18n="p2_f3">Sleep tracker integration</span></li>
+          <li><span class="check">✦</span><span data-i18n="p2_f4">Helsinki live weather sync</span></li>
+          <li><span class="check">✦</span><span data-i18n="p2_f5">Morning & evening scenes</span></li>
+        </ul>
+        <button class="price-btn price-btn-filled" onclick="AppUI.scrollToForm()" data-i18n="pbtn_smart">Reserve Early Access</button>
+      </div>
+      <div class="price-card">
+        <p class="price-tier" data-i18n="tier3">Pro</p>
+        <div class="price-amount">€9.99</div>
+        <p class="price-period" data-i18n="p_period_ann">per month · billed annually</p>
+        <ul class="price-features">
+          <li><span class="check">✦</span><span data-i18n="p3_f1">Unlimited rooms & bulbs</span></li>
+          <li><span class="check">✦</span><span data-i18n="p3_f2">AI circadian engine</span></li>
+          <li><span class="check">✦</span><span data-i18n="p3_f3">Multi-user household (4)</span></li>
+          <li><span class="check">✦</span><span data-i18n="p3_f4">Adaptive SAD therapy mode</span></li>
+          <li><span class="check">✦</span><span data-i18n="p3_f5">API access & webhooks</span></li>
+        </ul>
+        <button class="price-btn price-btn-outline" onclick="AppUI.scrollToForm()" data-i18n="pbtn_free">Join Waitlist</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ═══ FINAL CTA ═══ -->
+<section style="padding:6rem 2rem;background:var(--deep);text-align:center;position:relative;z-index:2;">
+  <div style="max-width:560px;margin:0 auto;">
+    <span class="section-badge" data-i18n="cta_badge">Winter is coming</span>
+    <h2 class="section-title" style="margin-bottom:1.5rem;"><span data-i18n="cta_t1">Ready to rewire</span><br><em style="font-style:italic;color:var(--amber)" data-i18n="cta_t2">your darkest months?</em></h2>
+    <div class="hero-form" style="margin:0 auto;" id="footer-form">
+      <input class="hero-input" type="email" id="emailInput2" placeholder="your@email.com" autocomplete="email"/>
+      <button class="btn-primary" onclick="AppUI.submitWaitlist('emailInput2','footer-form','successMsg2')" data-i18n="hero_cta">Reserve Spot</button>
+    </div>
+    <div class="success-msg" id="successMsg2">✦ <span data-i18n="hero_success">You are on the list!</span></div>
+  </div>
+</section>
+
+<!-- ═══ FOOTER ═══ -->
+<footer>
+  <div class="foot-logo">LuxSync</div>
+  <div style="display:flex;gap:1.25rem;flex-wrap:wrap;align-items:center;justify-content:center;">
+    <a href="checkout.html" style="font-size:0.72rem;color:var(--amber);font-family:var(--font-mono);text-decoration:none;" data-i18n="nav_price">Pricing →</a>
+    <a href="privacy.html" style="font-size:0.72rem;color:var(--muted);font-family:var(--font-mono);text-decoration:none;opacity:0.6;" data-i18n="footer_priv">Privacy Policy</a>
+    <a href="terms.html" style="font-size:0.72rem;color:var(--muted);font-family:var(--font-mono);text-decoration:none;opacity:0.6;" data-i18n="footer_terms">Terms of Service</a>
+    <a href="mailto:hello@luxsync.fi" style="font-size:0.72rem;color:var(--muted);font-family:var(--font-mono);text-decoration:none;opacity:0.6;">hello@luxsync.fi</a>
+  </div>
+  <div class="lang-switcher" style="display:flex;">
+    <button class="lang-btn" data-lang="en">EN</button>
+    <button class="lang-btn" data-lang="ar">AR</button>
+    <button class="lang-btn" data-lang="fi">FI</button>
+    <button class="lang-btn" data-lang="sv">SV</button>
+    <button class="lang-btn" data-lang="no">NO</button>
+  </div>
+  <p style="font-size:0.68rem;color:var(--muted);opacity:0.3;font-family:var(--font-mono);">© 2025 LuxSync Oy · Helsinki, Finland</p>
+</footer>
+
+<script>
+'use strict';
+
+/* ════════════════════════════════════════
+   i18n — Full Translation Dictionary
+   ════════════════════════════════════════ */
+const i18n = {
+  en: {
+    nav_sim:'Simulator', nav_dash:'AI Dashboard', nav_how:'How It Works',
+    nav_gear:'Gear', nav_price:'Pricing', nav_cta:'Join Waitlist',
+    hero_badge:'Helsinki · AI Circadian Lighting · Nordic',
+    hero_t1:'Your home', hero_t2:'rises with the sun',
+    hero_sub:"LuxSync reads your sleep data and Helsinki's sky — then orchestrates your smart lights to mimic the circadian rhythm that winter steals from you.",
+    hero_placeholder:'your@email.com', hero_cta:'Reserve Spot',
+    hero_success:'You are on the list! We will reach out before winter.',
+    hero_note:'No credit card · Early access pricing guaranteed', scroll:'scroll',
+    sim_badge:'Interactive · Light Simulator', sim_t1:'See your light recipe', sim_t2:'before you subscribe',
+    sim_sub:'Adjust the controls to simulate what LuxSync would prescribe for your morning.',
+    sim_wake:'Wake Time', sim_season:'Season / Month', sim_mood:'Energy Level',
+    sim_score_label:'Circadian Score',
+    month_jan:'January — 6.0h', month_feb:'February — 8.6h',
+    r_kelvin:'Kelvin', r_bright:'% bright', r_ramp:'min ramp',
+    ai_note_label:'✦ AI DECISION ENGINE', phase_label:'Phase:', alert_label:'Alertness:',
+    hw_apple:'⌚ Apple Health', hw_oura:'💍 Oura Ring', hw_hue:'💡 Hue Sync',
+    dash_badge:'Live · AI Engine Status', dash_t1:'Your circadian engine,', dash_t2:'running right now',
+    dash_sub:'Live simulation — Helsinki, Finland. Data refreshes every 5 seconds.',
+    d_sleep:'Sleep Quality', d_score:'/ 100 score', d_synced:'Synced from Garmin · 06:32',
+    d_kelvin:'Current Light', d_hue:'Philips Hue · Living Room',
+    d_weather:'Helsinki Sky', d_fmi:'Open-Meteo API · Helsinki',
+    d_sad:'SAD Risk Index', d_comp:'Fully compensated', d_opt:'Lighting at optimal',
+    d_solarArc:'Solar Arc vs LuxSync Arc', arc_natural:'Natural light', arc_lux:'LuxSync arc',
+    d_log:'AI Decision Log', log_live:'● LIVE', d_plan:"Today's Light Plan",
+    how_badge:'The System', how_t1:'Three invisible layers.', how_t2:'One seamless morning.',
+    s1_t:'Connect Sleep Tech', s1_d:'Pair your Garmin, Apple Watch, or Oura Ring. LuxSync reads sleep stages, wake time, and HRV — no manual input, ever.',
+    s2_t:'Local Weather Check', s2_d:'Our AI pulls live cloud cover, UV index, and sunrise data for your exact Helsinki postcode — updated hourly via the Open-Meteo API.',
+    s3_t:'AI Light Calibration', s3_d:'Your Philips Hue or IKEA Trådfri lights shift colour temperature across the day — simulating a full natural solar arc, even on the darkest January mornings.',
+    gear_badge:'Recommended Starter Kit', gear_t1:'Gear that works', gear_t2:'out of the box',
+    gear1_badge:'Lighting', gear1_d:'The gold standard for circadian lighting. 2700K–6500K range covers the full natural daylight spectrum.', gear1_link:'View on Philips Hue →',
+    gear2_badge:'Budget Pick', gear2_d:'Best value smart lighting in Finland. Compatible with HomeKit, Google Home, and the LuxSync API.', gear2_link:'View at IKEA Finland →',
+    gear3_badge:'Sleep Tracker', gear3_d:'Both sync sleep data directly to LuxSync via Health API. Advanced sleep stage detection for precise calibration.', gear3_link:'Garmin Finland →',
+    affiliate_note:'* Links may be affiliate links. No extra cost to you.',
+    price_badge:'Pricing', price_t1:'Start free.', price_t2:'Unlock the full sunrise.',
+    tier1:'Starter', p1_price:'Free', p1_period:'Forever',
+    tier2:'Smart', tier3:'Pro', p_period_ann:'per month · billed annually',
+    p1_f1:'1 room, up to 3 bulbs', p1_f2:'Manual light schedules', p1_f3:'Helsinki weather sync', p1_f4:'Sleep tracker integration', p1_f5:'AI circadian engine',
+    p2_f1:'Up to 3 rooms, 15 bulbs', p2_f2:'AI circadian engine', p2_f3:'Sleep tracker integration', p2_f4:'Helsinki live weather sync', p2_f5:'Morning & evening scenes',
+    p3_f1:'Unlimited rooms & bulbs', p3_f2:'AI circadian engine', p3_f3:'Multi-user household (4)', p3_f4:'Adaptive SAD therapy mode', p3_f5:'API access & webhooks',
+    pbtn_free:'Join Waitlist', pbtn_smart:'Reserve Early Access',
+    cta_badge:'Winter is coming', cta_t1:'Ready to rewire', cta_t2:'your darkest months?',
+    footer_priv:'Privacy Policy', footer_terms:'Terms of Service',
+    phase_wake:'Wake Transition', phase_alertness:'Peak Alertness', phase_afternoon:'Afternoon Hold',
+    phase_evening:'Evening Wind-down', phase_sleep:'Sleep Preparation',
+    log_wake:'Wake detected via HRV spike. Initiating morning protocol.',
+    log_cloud:'Cloud cover {v}%. Compensating with +{k}K uplift.',
+    log_ramp:'Ramping to {k}K. Brightness at {b}%.',
+    log_debt:'Sleep debt detected (−{m} min). Extended ramp by {e} min.',
+    log_peak:'Peak alertness target reached. Holding {k}K.',
+    log_weather_ok:'Weather data received. UV index {u}. Light factor {f}.',
+    log_weather_fail:'Weather API unreachable. Using seasonal baseline.',
+    log_hue_sync:'Philips Hue sync: {k}K at {b}% brightness dispatched.',
+    log_apple:'Apple Health connected (stub). Sleep data stream initiated.',
+    log_oura:'Oura Ring connected (stub). HRV and sleep stage sync active.',
+    'Most Popular':'Most Popular',
+    urgency_high:'High', urgency_medium:'Medium', urgency_low:'Low',
+    fallback_badge:'↻ Seasonal fallback — no live data',
+    arc_sunrise:'Sunrise', arc_sunset:'Sunset', arc_lux_peak:'LuxSync peak',
+    arc_intensity:'Light intensity', arc_hour:'Hour',
+    auto_mode_label:'AUTO MODE',
+    auto_on:'ON — Light executing',
+    auto_off:'OFF',
+    auto_log_on:'Auto Mode activated. LightController now executing prescriptions.',
+    auto_log_off:'Auto Mode deactivated. System in advisory mode only.',
+  },
+
+  ar: {
+    nav_sim:'المحاكي', nav_dash:'لوحة الذكاء', nav_how:'كيف يعمل',
+    nav_gear:'الأجهزة', nav_price:'الأسعار', nav_cta:'انضم للقائمة',
+    hero_badge:'هلسنكي · إضاءة ذكية · الشمال',
+    hero_t1:'منزلك', hero_t2:'يستيقظ مع الشمس',
+    hero_sub:'يقرأ LuxSync بيانات نومك وسماء هلسنكي — ثم يتحكم في إضاءتك الذكية لمحاكاة الإيقاع اليومي الذي يسرقه الشتاء منك.',
+    hero_placeholder:'بريدك@الإلكتروني.com', hero_cta:'احجز مكانك',
+    hero_success:'أنت في القائمة! سنتواصل معك قبل الشتاء.',
+    hero_note:'لا بطاقة ائتمان · سعر الوصول المبكر مضمون', scroll:'مرر',
+    sim_badge:'محاكي تفاعلي للإضاءة', sim_t1:'اكتشف وصفة الضوء', sim_t2:'قبل الاشتراك',
+    sim_sub:'اضبط المؤشرات لمحاكاة ما سيوصي به LuxSync لصباحك.',
+    sim_wake:'وقت الاستيقاظ', sim_season:'الفصل / الشهر', sim_mood:'مستوى الطاقة',
+    sim_score_label:'نقاط اليومي',
+    month_jan:'يناير — 6.0 ساعة', month_feb:'فبراير — 8.6 ساعة',
+    r_kelvin:'كلفن', r_bright:'% سطوع', r_ramp:'دقيقة تدرج',
+    ai_note_label:'✦ محرك قرار الذكاء', phase_label:'المرحلة:', alert_label:'اليقظة:',
+    hw_apple:'⌚ صحة آبل', hw_oura:'💍 خاتم أورا', hw_hue:'💡 مزامنة هيو',
+    dash_badge:'مباشر · حالة محرك الذكاء', dash_t1:'محركك اليومي،', dash_t2:'يعمل الآن',
+    dash_sub:'محاكاة مباشرة — هلسنكي، فنلندا. يتجدد كل 5 ثوانٍ.',
+    d_sleep:'جودة النوم', d_score:'/ 100 نقطة', d_synced:'مزامنة من جارمن · 06:32',
+    d_kelvin:'الضوء الحالي', d_hue:'فيليبس هيو · غرفة المعيشة',
+    d_weather:'سماء هلسنكي', d_fmi:'Open-Meteo API · هلسنكي',
+    d_sad:'مؤشر خطر الاكتئاب الشتوي', d_comp:'تعويض كامل', d_opt:'الإضاءة في الحد الأمثل',
+    d_solarArc:'قوس الشمس مقابل قوس LuxSync', arc_natural:'الضوء الطبيعي', arc_lux:'قوس LuxSync',
+    d_log:'سجل قرارات الذكاء', log_live:'● مباشر', d_plan:'خطة الإضاءة اليوم',
+    how_badge:'النظام', how_t1:'ثلاث طبقات خفية.', how_t2:'صباح واحد سلس.',
+    s1_t:'ربط تقنية النوم', s1_d:'اربط جارمن أو آبل ووتش أو خاتم أورا. يقرأ LuxSync مراحل نومك ووقت استيقاظك وـHRV دون أي إدخال يدوي.',
+    s2_t:'فحص الطقس المحلي', s2_d:'يسحب ذكاؤنا الاصطناعي بيانات الغيوم ومؤشر الأشعة فوق البنفسجية والشروق لرمزك البريدي في هلسنكي كل ساعة.',
+    s3_t:'معايرة الضوء بالذكاء', s3_d:'تغير أضواء فيليبس هيو أو IKEA Trådfri درجة حرارة الألوان على مدار اليوم.',
+    gear_badge:'مجموعة البداية الموصى بها', gear_t1:'أجهزة تعمل', gear_t2:'فور التركيب',
+    gear1_badge:'إضاءة', gear1_d:'المعيار الذهبي للإضاءة اليومية. نطاق 2700K–6500K.', gear1_link:'عرض على فيليبس هيو ←',
+    gear2_badge:'الأنسب للميزانية', gear2_d:'أفضل قيمة للإضاءة الذكية في فنلندا.', gear2_link:'عرض في IKEA فنلندا ←',
+    gear3_badge:'متتبع النوم', gear3_d:'كلاهما يزامن بيانات النوم مع LuxSync مباشرة.', gear3_link:'جارمن فنلندا ←',
+    affiliate_note:'* الروابط قد تكون روابط تسويق بالعمولة.',
+    price_badge:'الأسعار', price_t1:'ابدأ مجاناً.', price_t2:'افتح شروق الشمس الكامل.',
+    tier1:'مبتدئ', p1_price:'مجاني', p1_period:'للأبد',
+    tier2:'ذكي', tier3:'احترافي', p_period_ann:'شهرياً · فوترة سنوية',
+    p1_f1:'غرفة واحدة، 3 مصابيح', p1_f2:'جداول يدوية', p1_f3:'مزامنة طقس هلسنكي', p1_f4:'تكامل متتبع النوم', p1_f5:'محرك الإيقاع اليومي بالذكاء',
+    p2_f1:'3 غرف، 15 مصباح', p2_f2:'محرك الإيقاع اليومي', p2_f3:'تكامل متتبع النوم', p2_f4:'مزامنة الطقس المباشر', p2_f5:'مشاهد الصباح والمساء',
+    p3_f1:'غرف ومصابيح غير محدودة', p3_f2:'محرك الإيقاع اليومي', p3_f3:'منزل متعدد المستخدمين (4)', p3_f4:'وضع العلاج من اكتئاب الشتاء', p3_f5:'وصول API وخطافات الويب',
+    pbtn_free:'انضم للقائمة', pbtn_smart:'احجز وصولاً مبكراً',
+    cta_badge:'الشتاء قادم', cta_t1:'هل أنت مستعد لإعادة برمجة', cta_t2:'أظلم أشهرك؟',
+    footer_priv:'سياسة الخصوصية', footer_terms:'شروط الخدمة',
+    phase_wake:'انتقال الاستيقاظ', phase_alertness:'ذروة اليقظة', phase_afternoon:'ثبات بعد الظهر',
+    phase_evening:'تهدئة المساء', phase_sleep:'التحضير للنوم',
+    log_wake:'تم اكتشاف الاستيقاظ. بدء بروتوكول الصباح.',
+    log_cloud:'تغطية سحابية {v}٪. التعويض بـ +{k}K.',
+    log_ramp:'الارتفاع إلى {k}K. السطوع {b}٪.',
+    log_debt:'عجز نوم مكتشف (−{m} دقيقة). تمديد التدرج {e} دقيقة.',
+    log_peak:'تحقق الهدف الأقصى لليقظة. الحفاظ على {k}K.',
+    log_weather_ok:'بيانات الطقس مستلمة. مؤشر UV {u}.',
+    log_weather_fail:'API الطقس غير متاح. استخدام خط الأساس الموسمي.',
+    log_hue_sync:'مزامنة Hue: {k}K بسطوع {b}٪.',
+    log_apple:'Apple Health متصل (محاكاة). تدفق بيانات النوم بدأ.',
+    log_oura:'خاتم Oura متصل (محاكاة). مزامنة HRV ومراحل النوم نشطة.',
+    'Most Popular':'الأكثر شيوعاً',
+    urgency_high:'عالي', urgency_medium:'متوسط', urgency_low:'منخفض',
+    fallback_badge:'↻ بيانات موسمية — لا اتصال',
+    arc_sunrise:'شروق', arc_sunset:'غروب', arc_lux_peak:'ذروة LuxSync',
+    arc_intensity:'شدة الضوء', arc_hour:'الساعة',
+    auto_mode_label:'الوضع التلقائي',
+    auto_on:'مفعّل — الإضاءة تنفّذ',
+    auto_off:'متوقف',
+    auto_log_on:'تم تفعيل الوضع التلقائي. المتحكم بالضوء ينفّذ الوصفات.',
+    auto_log_off:'تم إيقاف الوضع التلقائي. النظام في وضع التوصية فقط.',
+  },
+
+  fi: {
+    nav_sim:'Simulaattori', nav_dash:'Tekoälypaneeli', nav_how:'Miten toimii',
+    nav_gear:'Laitteet', nav_price:'Hinnat', nav_cta:'Liity listalle',
+    hero_badge:'Helsinki · Tekoäly · Pohjoismaat',
+    hero_t1:'Kotisi', hero_t2:'herää auringon mukana',
+    hero_sub:'LuxSync lukee unidatasi ja Helsingin taivaan — ja ohjaa älyvalojasi jäljittelemään sirkadiaanirytmiä.',
+    hero_placeholder:'sähkö@postisi.fi', hero_cta:'Varaa paikka',
+    hero_success:'Olet listalla! Otamme yhteyttä ennen talvea.',
+    hero_note:'Ei luottokorttia · Varhaisen pääsyn hinta taattu', scroll:'vieritä',
+    sim_badge:'Interaktiivinen · Valusimulaattori', sim_t1:'Näe valosieppisi', sim_t2:'ennen tilaamista',
+    sim_sub:'Säädä ohjaimia simuloidaksesi mitä LuxSync ehdottaisi aamuusi.',
+    sim_wake:'Heräämisaika', sim_season:'Kausi / Kuukausi', sim_mood:'Energiataso',
+    sim_score_label:'Sirkadiaanipisteet',
+    month_jan:'Tammikuu — 6,0h', month_feb:'Helmikuu — 8,6h',
+    r_kelvin:'Kelvin', r_bright:'% kirkkaus', r_ramp:'min nousu',
+    ai_note_label:'✦ TEKOÄLYN PÄÄTÖSMOOTTORI', phase_label:'Vaihe:', alert_label:'Vireystila:',
+    hw_apple:'⌚ Apple Health', hw_oura:'💍 Oura-rengas', hw_hue:'💡 Hue-synkronointi',
+    dash_badge:'Suora · Tekoälymoottori', dash_t1:'Sirkadiaanimoottorisi,', dash_t2:'toimii juuri nyt',
+    dash_sub:'Reaaliaikainen simulaatio — Helsinki, Suomi. Päivittyy 5 sekunnin välein.',
+    d_sleep:'Unenlaatu', d_score:'/ 100 pistettä', d_synced:'Synkronoitu Garminista · 06:32',
+    d_kelvin:'Nykyinen valo', d_hue:'Philips Hue · Olohuone',
+    d_weather:'Helsingin taivas', d_fmi:'Open-Meteo API · Helsinki',
+    d_sad:'SAD-riskiindeksi', d_comp:'Täysin kompensoitu', d_opt:'Valaistus optimaalisesti',
+    d_solarArc:'Aurinkokaari vs LuxSync-kaari', arc_natural:'Luonnonvalo', arc_lux:'LuxSync-kaari',
+    d_log:'Tekoälyn päätösloki', log_live:'● SUORA', d_plan:'Tämän päivän valotaulukko',
+    how_badge:'Järjestelmä', how_t1:'Kolme näkymätöntä kerrosta.', how_t2:'Yksi saumaton aamu.',
+    s1_t:'Yhdistä uniteknologia', s1_d:'Pariliita Garmin, Apple Watch tai Oura Ring. LuxSync lukee univaiheesi, heräämisaikasi ja HRV:si.',
+    s2_t:'Paikallinen säätarkistus', s2_d:'Tekoälymme hakee reaaliaikaisen pilvisyyden ja UV-indeksin Helsinki-postinumeroosi.',
+    s3_t:'Tekoälyn valokalibrointi', s3_d:'Philips Hue- tai IKEA Trådfri -valosi muuttavat värilämpötilaa pitkin päivää.',
+    gear_badge:'Suositellut aloituspaketit', gear_t1:'Laitteet jotka toimivat', gear_t2:'heti paketista',
+    gear1_badge:'Valaistus', gear1_d:'Sirkadiaanivalaistuksen kultastandardi. 2700K–6500K-alue.', gear1_link:'Katso Philips Hue →',
+    gear2_badge:'Budjettivaihtoehto', gear2_d:'Paras arvo älyvalaistusjärjestelmälle Suomessa.', gear2_link:'Katso IKEA Suomi →',
+    gear3_badge:'Uniseuranta', gear3_d:'Molemmat synkronoivat unidatan suoraan LuxSynciin.', gear3_link:'Garmin Suomi →',
+    affiliate_note:'* Linkit voivat olla affiliate-linkkejä.',
+    price_badge:'Hinnat', price_t1:'Aloita ilmaiseksi.', price_t2:'Avaa koko auringonnousu.',
+    tier1:'Aloitus', p1_price:'Ilmainen', p1_period:'Ikuisesti',
+    tier2:'Älykäs', tier3:'Pro', p_period_ann:'kuukaudessa · laskutetaan vuosittain',
+    p1_f1:'1 huone, 3 lamppua', p1_f2:'Manuaaliset aikataulut', p1_f3:'Helsingin sääsynkronointi', p1_f4:'Uniseurannan integrointi', p1_f5:'Tekoäly sirkadiaanimoottori',
+    p2_f1:'3 huonetta, 15 lamppua', p2_f2:'Tekoäly sirkadiaanimoottori', p2_f3:'Uniseurannan integrointi', p2_f4:'Reaaliaikainen sää', p2_f5:'Aamu- ja iltaskenaariot',
+    p3_f1:'Rajoittamattomat huoneet', p3_f2:'Tekoäly sirkadiaanimoottori', p3_f3:'Usean käyttäjän talous (4)', p3_f4:'Adaptiivinen SAD-terapiatila', p3_f5:'API-pääsy ja webhookit',
+    pbtn_free:'Liity listalle', pbtn_smart:'Varaa varhainen pääsy',
+    cta_badge:'Talvi on tulossa', cta_t1:'Valmis muuttamaan', cta_t2:'pimeimmät kuukautesi?',
+    footer_priv:'Tietosuojakäytäntö', footer_terms:'Käyttöehdot',
+    phase_wake:'Herätyssiirtymä', phase_alertness:'Huippuvireystila', phase_afternoon:'Iltapäivänsäilytys',
+    phase_evening:'Illan rauhoittuminen', phase_sleep:'Unenvalmistelu',
+    log_wake:'Herääminen havaittu. Aamuprotokolla käynnistetty.',
+    log_cloud:'Pilvisyys {v}%. Kompensoidaan +{k}K.',
+    log_ramp:'Rampataan {k}K:hen. Kirkkaus {b}%.',
+    log_debt:'Univelka havaittu (−{m} min). Pidennetty {e} min.',
+    log_peak:'Huippuvireystaso saavutettu. Pidetään {k}K.',
+    log_weather_ok:'Säätiedot vastaanotettu. UV-indeksi {u}.',
+    log_weather_fail:'Sää-API ei tavoitettavissa. Käytetään kausikohtaista perustasoa.',
+    log_hue_sync:'Hue-synkronointi: {k}K kirkkaudella {b}%.',
+    log_apple:'Apple Health yhdistetty (tynkä). Unidatavirta aloitettu.',
+    log_oura:'Oura Ring yhdistetty (tynkä). HRV-synkronointi aktiivinen.',
+    'Most Popular':'Suosituin',
+    urgency_high:'Korkea', urgency_medium:'Kohtalainen', urgency_low:'Matala',
+    auto_mode_label:'AUTOMAATTITILA', auto_on:'PÄÄLLÄ — Valo suoritetaan', auto_off:'POIS',
+    auto_log_on:'Automaattitila aktivoitu. Valonohjain suorittaa reseptejä.',
+    auto_log_off:'Automaattitila poistettu. Järjestelmä neuvontatilassa.',
+  },
+
+  sv: {
+    nav_sim:'Simulator', nav_dash:'AI-panel', nav_how:'Hur det fungerar',
+    nav_gear:'Utrustning', nav_price:'Priser', nav_cta:'Gå med',
+    hero_t1:'Ditt hem', hero_t2:'vaknar med solen',
+    hero_sub:'LuxSync läser din sömndata och Helsingfors himmel — och styr dina smarta lampor.',
+    hero_placeholder:'din@email.se', hero_cta:'Reservera plats',
+    hero_success:'Du är på listan! Vi hör av oss innan vintern.',
+    hero_note:'Inget kreditkort · Tidigt tillgångspris garanterat', scroll:'scrolla',
+    sim_t1:'Se ditt ljusrecept', sim_t2:'innan du prenumererar',
+    sim_wake:'Uppvakningstid', sim_season:'Säsong / Månad', sim_mood:'Energinivå',
+    sim_score_label:'Dygnsrytm-poäng',
+    r_kelvin:'Kelvin', r_bright:'% ljusstyrka', r_ramp:'min-ramp',
+    ai_note_label:'✦ AI-BESLUTSMOTOR', phase_label:'Fas:', alert_label:'Vakenhet:',
+    hw_apple:'⌚ Apple Health', hw_oura:'💍 Oura Ring', hw_hue:'💡 Hue Sync',
+    dash_t1:'Din dygnsrytmmotor,', dash_t2:'kör just nu',
+    d_sleep:'Sömnkvalitet', d_score:'/ 100 poäng', d_kelvin:'Aktuellt ljus',
+    d_weather:'Helsingfors himmel', d_sad:'SAD-riskindex', d_comp:'Fullt kompenserad',
+    d_solarArc:'Solbåge vs LuxSync-båge', arc_natural:'Naturligt ljus', arc_lux:'LuxSync-båge',
+    d_log:'AI-beslutslogg', log_live:'● LIVE', d_plan:"Dagens ljusplan",
+    how_t1:'Tre osynliga lager.', how_t2:'En sömlös morgon.',
+    s1_t:'Anslut sömnteknologi', s2_t:'Lokal väderkontroll', s3_t:'AI-ljuskalibrering',
+    s1_d:'Para ihop din Garmin, Apple Watch eller Oura Ring.', s2_d:'Vår AI hämtar live molntäcke och UV-index för din Helsingfors-postkod.', s3_d:'Dina Philips Hue- eller IKEA Trådfri-lampor skiftar färgtemperatur under dagen.',
+    gear_t1:'Utrustning som fungerar', gear_t2:'direkt ur lådan',
+    gear1_d:'Guldstandarden för dygnsrytmsbelysning.', gear1_link:'Visa på Philips Hue →',
+    gear2_d:'Bästa värdet för smart belysning i Finland.', gear2_link:'Visa på IKEA Finland →',
+    gear3_d:'Båda synkroniserar sömndata direkt till LuxSync.', gear3_link:'Garmin Finland →',
+    affiliate_note:'* Länkarna kan vara affiliatelänkar.',
+    price_t1:'Börja gratis.', price_t2:'Lås upp hela soluppgången.',
+    tier1:'Nybörjare', p1_price:'Gratis', p1_period:'För alltid',
+    tier2:'Smart', tier3:'Pro', p_period_ann:'per månad · faktureras årsvis',
+    pbtn_free:'Gå med på väntelista', pbtn_smart:'Reservera tidig åtkomst',
+    cta_t1:'Redo att omprogrammera', cta_t2:'dina mörkaste månader?',
+    footer_priv:'Integritetspolicy', footer_terms:'Användarvillkor',
+    phase_wake:'Uppvakningstransition', phase_alertness:'Topp vakenhet',
+    phase_afternoon:'Eftermiddagsläge', phase_evening:'Kvällsnedtrappning', phase_sleep:'Sömnförberedelse',
+    log_wake:'Uppvaknande detekterat. Morgonprotokoll initieras.',
+    log_cloud:'Molntäcke {v}%. Kompenserar med +{k}K.',
+    log_ramp:'Rampar till {k}K. Ljusstyrka {b}%.',
+    log_debt:'Sömnunderskott detekterat. Ramp förlängd {e} min.',
+    log_peak:'Toppvakenhetsläge uppnått. Håller {k}K.',
+    log_weather_ok:'Väderdata mottaget. UV-index {u}.', log_weather_fail:'Väder-API otillgänglig.',
+    log_hue_sync:'Hue-synk: {k}K vid {b}% ljusstyrka.',
+    log_apple:'Apple Health ansluten (stub).', log_oura:'Oura Ring ansluten (stub).',
+    'Most Popular':'Populärast',
+    urgency_high:'Hög', urgency_medium:'Medel', urgency_low:'Låg',
+    auto_mode_label:'AUTO-LÄGE', auto_on:'PÅ — Ljus körs', auto_off:'AV',
+    auto_log_on:'Auto-läge aktiverat. Ljusstyrningen kör recept.',
+    auto_log_off:'Auto-läge inaktiverat. Rådgivningsläge aktivt.',
+  },
+
+  no: {
+    nav_sim:'Simulator', nav_dash:'AI-panel', nav_how:'Slik fungerer det',
+    nav_gear:'Utstyr', nav_price:'Priser', nav_cta:'Bli med',
+    hero_t1:'Ditt hjem', hero_t2:'våkner med solen',
+    hero_sub:'LuxSync leser søvndataene dine og Helsingfors himmel — og styrer smarte lys.',
+    hero_placeholder:'din@epost.no', hero_cta:'Reserver plass',
+    hero_success:'Du er på listen! Vi tar kontakt før vinteren.',
+    hero_note:'Ingen kredittkort · Tidlig tilgangspris garantert', scroll:'rull',
+    sim_t1:'Se lysoppskriften din', sim_t2:'før du abonnerer',
+    sim_wake:'Våknetid', sim_season:'Sesong / Måned', sim_mood:'Energinivå',
+    sim_score_label:'Døgnrytme-score',
+    r_kelvin:'Kelvin', r_bright:'% lysstyrke', r_ramp:'min stigning',
+    ai_note_label:'✦ AI-BESLUTNINGSMOTOR', phase_label:'Fase:', alert_label:'Årvåkenhet:',
+    hw_apple:'⌚ Apple Health', hw_oura:'💍 Oura Ring', hw_hue:'💡 Hue Sync',
+    dash_t1:'Din døgnrytmemotor,', dash_t2:'kjører akkurat nå',
+    d_sleep:'Søvnkvalitet', d_score:'/ 100 poeng', d_kelvin:'Gjeldende lys',
+    d_weather:'Helsingfors himmel', d_sad:'SAD-risikoindeks', d_comp:'Fullt kompensert',
+    d_solarArc:'Solbue vs LuxSync-bue', arc_natural:'Naturlig lys', arc_lux:'LuxSync-bue',
+    d_log:'AI-beslutningslogg', log_live:'● LIVE', d_plan:"Dagens lysplan",
+    how_t1:'Tre usynlige lag.', how_t2:'Én sømløs morgen.',
+    s1_t:'Koble til søvnteknologi', s2_t:'Lokal værkontroll', s3_t:'AI-lyskalibrering',
+    s1_d:'Koble til Garmin, Apple Watch eller Oura Ring.', s2_d:'Vår AI henter live skydekke og UV-indeks for din Helsingfors-postkode.', s3_d:'Dine Philips Hue- eller IKEA Trådfri-lys skifter fargetemperatur gjennom dagen.',
+    gear_t1:'Utstyr som fungerer', gear_t2:'rett ut av esken',
+    gear1_d:'Gullstandarden for døgnrytmebelysning.', gear1_link:'Se på Philips Hue →',
+    gear2_d:'Beste verdi for smart belysning i Finland.', gear2_link:'Se på IKEA Finland →',
+    gear3_d:'Begge synkroniserer søvndata direkte til LuxSync.', gear3_link:'Garmin Finland →',
+    affiliate_note:'* Lenker kan være affiliate-lenker.',
+    price_t1:'Start gratis.', price_t2:'Lås opp hele soloppgangen.',
+    tier1:'Start', p1_price:'Gratis', p1_period:'For alltid',
+    tier2:'Smart', tier3:'Pro', p_period_ann:'per måned · faktureres årlig',
+    pbtn_free:'Bli med på venteliste', pbtn_smart:'Reserver tidlig tilgang',
+    cta_t1:'Klar til å omprogrammere', cta_t2:'dine mørkeste måneder?',
+    footer_priv:'Personvernerklæring', footer_terms:'Vilkår for bruk',
+    phase_wake:'Overgangsfase', phase_alertness:'Topp årvåkenhet',
+    phase_afternoon:'Ettermiddagsnivå', phase_evening:'Kveldsrodunsering', phase_sleep:'Søvnforberedelse',
+    log_wake:'Oppvåkning oppdaget. Morgenprotokoll startet.',
+    log_cloud:'Skydekke {v}%. Kompenserer med +{k}K.',
+    log_ramp:'Stiger til {k}K. Lysstyrke {b}%.',
+    log_debt:'Søvnunderskudd oppdaget. Stigning forlenget {e} min.',
+    log_peak:'Topp årvåkenhetsmål nådd. Holder {k}K.',
+    log_weather_ok:'Værdata mottatt. UV-indeks {u}.', log_weather_fail:'Vær-API utilgjengelig.',
+    log_hue_sync:'Hue-synk: {k}K ved {b}% lysstyrke.',
+    log_apple:'Apple Health tilkoblet (stub).', log_oura:'Oura Ring tilkoblet (stub).',
+    'Most Popular':'Mest populær',
+    urgency_high:'Høy', urgency_medium:'Middels', urgency_low:'Lav',
+    auto_mode_label:'AUTO-MODUS', auto_on:'PÅ — Lys utføres', auto_off:'AV',
+    auto_log_on:'Auto-modus aktivert. Lyskontrolleren utfører resepter.',
+    auto_log_off:'Auto-modus deaktivert. Systemet er i rågivningsmodus.',
+  }
+};
+
+/* i18n helper — merge with English fallback */
+function t(key, vars = {}) {
+  const lang = AppState.ui.lang;
+  const dict = { ...i18n.en, ...(i18n[lang] || {}) };
+  let str = dict[key] || key;
+  Object.keys(vars).forEach(k => { str = str.replace(new RegExp(`{${k}}`, 'g'), vars[k]); });
+  return str;
+}
+
+function applyTranslations() {
+  const lang = AppState.ui.lang;
+  const isRTL = lang === 'ar';
+  document.getElementById('htmlRoot').dir = isRTL ? 'rtl' : 'ltr';
+  document.getElementById('htmlRoot').lang = lang;
+
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    const translated = t(key);
+    if (translated !== key) el.textContent = translated;
+  });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+    el.placeholder = t(el.getAttribute('data-i18n-placeholder'));
+  });
+  // Update featured card label
+  const featured = document.querySelector('.price-card.featured');
+  if (featured) featured.setAttribute('data-label', t('Most Popular'));
+
+  // Update lang buttons
+  document.querySelectorAll('.lang-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.getAttribute('data-lang') === lang);
+    btn.onclick = () => {
+      AppState.ui.lang = btn.getAttribute('data-lang');
+      applyTranslations();
+      LuxSyncEngine.trigger('user');
+    };
+  });
+
+  // Update season select options
+  const sel = document.getElementById('seasonSelect');
+  if (sel) {
+    Array.from(sel.options).forEach(opt => {
+      const key = opt.getAttribute('data-i18n');
+      if (key) opt.text = t(key) || opt.text;
+    });
+  }
+}
+
+/* ════════════════════════════════════════
+   APPSTATE — Single Source of Truth
+   All engines READ and WRITE here only.
+   ════════════════════════════════════════ */
+const AppState = {
+  // ── User inputs ──
+  user: {
+    wakeHour:     6.5,   // decimal hour (06:30 = 6.5)
+    month:        'oct',
+    energyLevel:  6,     // 1–10
+    sleepScore:   84,    // 0–100
+    sleepDebtMin: 18,    // minutes behind ideal sleep
+  },
+
+  // ── Environment (EnvironmentModel output) ──
+  weather: {
+    cloudCover:      75,
+    uvIndex:         0.3,
+    temperature:     4,
+    sunrise:         7.5,
+    sunset:          17.0,
+    lightFactor:     0.25,
+    lightDeficit:    0.75,
+    circadianImpact: 72,
+    loaded:          false,
+    usingFallback:   true,
+    icon:            '☁️',
+    detail:          'Loading…',
+  },
+
+  // ── Circadian model output ──
+  circadian: {
+    // CircadianModel raw outputs
+    sleepPressure:       0,    // S-process (0–1)
+    circadianPhase:      0,    // C-process (0–1)
+    biologicalAlertness: 0,    // Combined (0–1)
+    // DecisionEngine outputs
+    score:      0,
+    phase:      '',
+    alertness:  '',
+    kelvin:     3200,
+    brightness: 70,
+    rampMin:    45,
+    urgency:    'low',
+    reason:     '',
+  },
+
+  // ── UI state ──
+  ui: {
+    lang:      'en',
+    menuOpen:  false,
+    autoMode:  false,   // Auto Mode: if true, LightController.setLight() fires each tick
+  },
+
+  // ── System / runtime ──
+  system: {
+    logEntries:            [],
+    maxLogs:               5,   // rolling buffer — last 5 decisions
+    tickInterval:          null,
+    lastWeatherFetch:      0,
+    weatherFetchInterval:  300000, // 5 min
+    lastUpdate:            null,   // ISO timestamp of last tick
+    lastAIDecision:        null,   // last { action, reason, urgency } from AIRecommendationEngine
+  },
+
+  // ── Convenience flat accessors (kept for DecisionEngine compat) ──
+  get wakeTime()    { return this.user.wakeHour; },
+  get energy()      { return this.user.energyLevel; },
+  get score()       { return this.circadian.score; },
+  get phase()       { return this.circadian.phase; },
+  get environment() { return this.weather; },
+  get autoMode()    { return this.ui.autoMode; },
+  set autoMode(v)   { this.ui.autoMode = v; },
+};
+
+/* ════════════════════════════════════════
+   ENVIRONMENT MODEL  (was: WeatherEngine)
+   Fetches & normalises Helsinki environment data.
+   Writes to AppState.weather only.
+   ════════════════════════════════════════ */
+const EnvironmentModel = {
+  HELSINKI_LAT: 60.17,
+  HELSINKI_LON: 24.94,
+
+  async fetch() {
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${this.HELSINKI_LAT}&longitude=${this.HELSINKI_LON}&hourly=cloudcover,uv_index,temperature_2m&daily=sunrise,sunset&current_weather=true&timezone=Europe/Helsinki&forecast_days=1`;
+    try {
+      const res = await globalThis.fetch(url);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      this.process(data);
+      AppState.system.lastWeatherFetch = Date.now();
+    } catch (e) {
+      AILog.add('weather', t('log_weather_fail'), 'warning');
+      this.useFallback();
+    }
+  },
+
+  process(data) {
+    const hourNow = new Date().getHours();
+
+    // ── NaN-safe extraction with per-field defaults ──
+    const rawCloud = data.hourly?.cloudcover?.[hourNow];
+    const rawUV    = data.hourly?.uv_index?.[hourNow];
+    const rawTemp  = data.current_weather?.temperature;
+    const hourlyCloud = (rawCloud != null && !isNaN(rawCloud)) ? rawCloud : 70;
+    const hourlyUV    = (rawUV    != null && !isNaN(rawUV))    ? rawUV    : 0.5;
+    const temp        = (rawTemp  != null && !isNaN(rawTemp))  ? rawTemp  : 4;
+
+    // ── Sunrise / sunset — robust ISO parse ──
+    const parseSolarHour = (str) => {
+      if (!str) return null;
+      const timePart = str.split('T')[1]; // "07:32"
+      if (!timePart) return null;
+      const [hh, mm] = timePart.split(':').map(Number);
+      if (isNaN(hh) || isNaN(mm)) return null;
+      return hh + mm / 60;
+    };
+    const srHour = parseSolarHour(data.daily?.sunrise?.[0]) ?? 7.5;
+    const ssHour = parseSolarHour(data.daily?.sunset?.[0])  ?? 17.0;
+
+    const lightFactor = Math.max(0.05, (1 - (hourlyCloud / 100) * 0.9) * Math.min(1, hourlyUV / 3 + 0.1));
+    const lightDeficit = parseFloat((1 - lightFactor).toFixed(2));
+
+    const condLabel = hourlyCloud > 80 ? 'Overcast' : hourlyCloud > 40 ? 'Partly cloudy' : 'Clear';
+    Object.assign(AppState.weather, {
+      cloudCover:     Math.round(hourlyCloud),
+      uvIndex:        parseFloat(hourlyUV.toFixed(1)),
+      temperature:    Math.round(temp),
+      sunrise:        srHour,
+      sunset:         ssHour,
+      lightFactor:    parseFloat(lightFactor.toFixed(2)),
+      lightDeficit,
+      circadianImpact: Math.round(lightDeficit * 100),
+      loaded:         true,
+      usingFallback:  false,
+      icon:           hourlyCloud > 80 ? '☁️' : hourlyCloud > 40 ? '⛅' : '☀️',
+      detail:         `${condLabel} · ${Math.round(temp)}°C · UV ${hourlyUV.toFixed(1)}`,
+    });
+
+    AILog.add('weather', t('log_weather_ok', { u: AppState.weather.uvIndex, f: AppState.weather.lightFactor }), 'info');
+    AppUI.updateWeatherCard();
+  },
+
+  useFallback() {
+    // ── Full Helsinki monthly baseline — real astronomical averages ──
+    const MONTHLY = {
+    //  month  lf    cloud temp  uvMax  sunrise sunset
+      jan: { lf:0.08, cloud:82, temp:-4,  uv:0.2, sr:8.8,  ss:15.4 },
+      feb: { lf:0.15, cloud:78, temp:-5,  uv:0.6, sr:8.0,  ss:16.4 },
+      mar: { lf:0.32, cloud:70, temp:-1,  uv:1.5, sr:6.8,  ss:17.6 },
+      apr: { lf:0.52, cloud:62, temp: 5,  uv:2.8, sr:5.4,  ss:19.0 },
+      may: { lf:0.70, cloud:52, temp:11,  uv:4.2, sr:4.0,  ss:20.5 },
+      jun: { lf:0.88, cloud:48, temp:16,  uv:5.0, sr:3.0,  ss:22.0 },
+      jul: { lf:0.85, cloud:50, temp:18,  uv:4.8, sr:3.5,  ss:21.5 },
+      aug: { lf:0.72, cloud:55, temp:17,  uv:3.5, sr:4.8,  ss:20.0 },
+      sep: { lf:0.48, cloud:64, temp:11,  uv:2.0, sr:6.2,  ss:18.4 },
+      oct: { lf:0.24, cloud:75, temp: 5,  uv:0.8, sr:7.5,  ss:16.8 },
+      nov: { lf:0.10, cloud:82, temp: 1,  uv:0.3, sr:8.5,  ss:15.0 },
+      dec: { lf:0.06, cloud:85, temp:-2,  uv:0.1, sr:9.2,  ss:14.5 },
+    };
+    const m = MONTHLY[AppState.user.month] ?? MONTHLY.oct;
+    const lightDeficit = parseFloat((1 - m.lf).toFixed(2));
+
+    Object.assign(AppState.weather, {
+      cloudCover:     m.cloud,
+      uvIndex:        m.uv,
+      temperature:    m.temp,
+      sunrise:        m.sr,
+      sunset:         m.ss,
+      lightFactor:    m.lf,
+      lightDeficit,
+      circadianImpact: Math.round(lightDeficit * 100),
+      loaded:         false,
+      usingFallback:  true,
+      icon:           m.cloud > 80 ? '☁️' : m.cloud > 60 ? '⛅' : '☀️',
+      detail:         `${m.cloud > 80 ? 'Overcast' : 'Partly cloudy'} · ${m.temp}°C · UV ${m.uv}`,
+    });
+    AppUI.updateWeatherCard();
+  },
+
+  shouldFetch() {
+    return Date.now() - AppState.system.lastWeatherFetch > AppState.system.weatherFetchInterval;
+  }
+};
+
+// Backward-compat alias — internal callers may use either name
+const WeatherEngine = EnvironmentModel;
+
+/* ════════════════════════════════════════
+   CIRCADIAN MODEL  (was: CircadianEngine)
+   Biological two-process simulation.
+
+   Process S — sleep pressure (adenosine accumulation)
+   Process C — circadian rhythm (suprachiasmatic pacemaker)
+
+   Returns: { sleepPressure, circadianPhase, biologicalAlertness }
+   Writes results into AppState.circadian.
+   ════════════════════════════════════════ */
+const CircadianModel = {
+  DAYLIGHT_HOURS: { jan:6.0, feb:8.6, mar:11.7, apr:14.5, may:17.3, jun:18.9, jul:18.0, aug:15.3, sep:12.2, oct:9.2, nov:6.6, dec:5.7 },
+  IDEAL_DAYLIGHT: 14,
+
+  /**
+   * compute() — run the two-process model.
+   * @returns {{ sleepPressure: number, circadianPhase: number, biologicalAlertness: number }}
+   */
+  compute() {
+    const { wakeHour, month, energyLevel, sleepDebtMin } = AppState.user;
+    const { lightDeficit } = AppState.weather;
+    const now = new Date();
+    const currentHour = now.getHours() + now.getMinutes() / 60;
+
+    // ── Process S: sleep pressure (adenosine buildup, 0–1) ──
+    // Rises linearly from wake, peaks after ~16 h of wakefulness
+    const hoursSinceWake = Math.max(0, currentHour - wakeHour);
+    const sleepPressure = Math.min(1, hoursSinceWake / 16);
+
+    // ── Process C: circadian rhythm (sine oscillator, 0–1) ──
+    // Peaks at ~14:00, troughs at ~04:00 (biological nadir)
+    const circadianPhase = 0.5 + 0.5 * Math.sin(Math.PI * ((currentHour - 6) / 12));
+
+    // ── Biological alertness = C opposed by S, modulated by energy ──
+    const rawAlertness = (circadianPhase * 0.6 + (1 - sleepPressure) * 0.4) * (energyLevel / 10);
+    const biologicalAlertness = Math.max(0, Math.min(1, rawAlertness));
+
+    // ── Derive light prescription from alertness + environment ──
+    const daylightHours  = this.DAYLIGHT_HOURS[month] ?? 9.2;
+    const daylightFactor = daylightHours / this.IDEAL_DAYLIGHT;
+    const weatherPenalty = lightDeficit * 0.3;
+    const debtPenalty    = Math.min(0.2, sleepDebtMin / 200);
+    const score  = Math.round(Math.max(0, Math.min(100,
+      (biologicalAlertness * 0.5 + daylightFactor * 0.3 + (1 - weatherPenalty - debtPenalty) * 0.2) * 100
+    )));
+    const boost      = (1 - daylightFactor) * 0.6 + lightDeficit * 0.4 + debtPenalty;
+    const kelvin     = Math.round(Math.min(6500, Math.max(1800, 2700 + boost * 3800)));
+    const brightness = Math.round(Math.min(100,  Math.max(20,   45   + boost * 55)));
+    const rampMin    = Math.round(20 + boost * 70);
+
+    // ── Phase label ──
+    let phase = 'phase_sleep', alertnessLabel = 'Low';
+    if      (currentHour >= wakeHour       && currentHour < wakeHour + 1.5) { phase = 'phase_wake';      alertnessLabel = 'Rising';    }
+    else if (currentHour >= wakeHour + 1.5 && currentHour < 14)             { phase = 'phase_alertness'; alertnessLabel = 'Peak';      }
+    else if (currentHour >= 14             && currentHour < 18)             { phase = 'phase_afternoon'; alertnessLabel = 'Stable';    }
+    else if (currentHour >= 18             && currentHour < 21)             { phase = 'phase_evening';   alertnessLabel = 'Declining'; }
+
+    // ── Write all results into AppState ──
+    Object.assign(AppState.circadian, {
+      sleepPressure,
+      circadianPhase,
+      biologicalAlertness,
+      score, phase, alertness: alertnessLabel,
+      kelvin, brightness, rampMin, daylightHours,
+    });
+
+    return { sleepPressure, circadianPhase, biologicalAlertness };
+  }
+};
+
+// Backward-compat alias
+const CircadianEngine = CircadianModel;
+
+/* ════════════════════════════════════════
+   DECISION ENGINE — Core Intelligence Layer
+   Strict output contract:
+   { score, phase, kelvin, brightness, urgency, reason }
+   ════════════════════════════════════════ */
+const DecisionEngine = {
+  /**
+   * decide() — evaluates all inputs and returns a light prescription decision.
+   *
+   * Inputs consumed from AppState:
+   *   - sleepPressure (S)     — from CircadianModel
+   *   - circadianPhase (C)    — from CircadianModel
+   *   - biologicalAlertness   — from CircadianModel
+   *   - energyLevel           — user input
+   *   - environment factors   — from EnvironmentModel
+   *
+   * @returns {{ score: number, phase: string, kelvin: number,
+   *             brightness: number, urgency: string, reason: string }}
+   */
+  decide() {
+    const { wakeHour, month, energyLevel, sleepDebtMin } = AppState.user;
+    const { cloudCover, lightDeficit }                   = AppState.weather;
+    const { score, phase, kelvin, brightness, rampMin,
+            sleepPressure, biologicalAlertness }         = AppState.circadian;
+
+    let urgency = 'low', reason = '';
+
+    // ── Priority cascade ─────────────────────────────
+    if (lightDeficit > 0.7 && ['nov', 'dec', 'jan'].includes(month)) {
+      urgency = 'high';
+      reason  = `Extreme light deficit (${Math.round(lightDeficit * 100)}%). Cloud cover ${cloudCover}%. SAD-prevention protocol active.`;
+    } else if (energyLevel < 4 && lightDeficit > 0.5) {
+      urgency = 'high';
+      reason  = `Energy ${energyLevel}/10 + ${Math.round(lightDeficit * 100)}% light deficit. Aggressive ramp engaged.`;
+    } else if (sleepPressure > 0.6 && biologicalAlertness < 0.4) {
+      urgency = 'high';
+      reason  = `High sleep pressure (S=${sleepPressure.toFixed(2)}). Alertness critically low — maximum light boost.`;
+    } else if (sleepDebtMin > 15) {
+      urgency = 'medium';
+      reason  = `${sleepDebtMin} min sleep debt. Extended ${rampMin}-min ramp to ease cortisol transition.`;
+    } else if (lightDeficit > 0.3) {
+      urgency = 'medium';
+      reason  = `Moderate deficit (${Math.round(lightDeficit * 100)}%). ${kelvin.toLocaleString()}K at ${brightness}% prescribed.`;
+    } else {
+      urgency = 'low';
+      reason  = `Conditions favourable. Gentle ${kelvin.toLocaleString()}K support arc active.`;
+    }
+
+    // Write urgency + reason back to AppState for log consumers
+    AppState.circadian.urgency = urgency;
+    AppState.circadian.reason  = reason;
+
+    return { score, phase, kelvin, brightness, urgency, reason };
+  }
+};
+
+/* ════════════════════════════════════════
+   AI LOG SYSTEM
+   Schema: { timestamp, type, message, severity }
+   Rolling buffer — keeps last 5 entries only.
+   ════════════════════════════════════════ */
+const AILog = {
+  /**
+   * add() — push a structured entry into the rolling log.
+   * @param {'weather'|'circadian'|'decision'|'user'} type
+   * @param {string} message
+   * @param {'info'|'warning'|'critical'} severity
+   */
+  add(type, message, severity = 'info') {
+    const now = new Date();
+    const ts = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
+    AppState.system.logEntries.unshift({ timestamp: ts, type, message, severity });
+    // Enforce rolling buffer — max 5 entries
+    if (AppState.system.logEntries.length > AppState.system.maxLogs) {
+      AppState.system.logEntries.length = AppState.system.maxLogs;
+    }
+    AppUI.renderLog();
+  },
+
+  /**
+   * fromAI(aiDecision) — log real AI reasoning output.
+   * This replaces contextual placeholder messages when AI has run.
+   * @param {{ action: string, reason: string, urgency: string }} aiDecision
+   */
+  fromAI(aiDecision) {
+    if (!aiDecision) { this.generateContextual(); return; }
+    const severity = aiDecision.urgency === 'high'   ? 'warning'
+                   : aiDecision.urgency === 'medium' ? 'info'
+                   : 'info';
+    // Store full AI object on the entry for rich rendering
+    const now = new Date();
+    const ts  = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
+    const entry = {
+      timestamp: ts,
+      type:      'decision',
+      message:   aiDecision.action,        // primary action line
+      detail:    aiDecision.reason,        // secondary detail line
+      urgency:   aiDecision.urgency,
+      severity,
+      isAI:      true,
+    };
+    AppState.system.logEntries.unshift(entry);
+    if (AppState.system.logEntries.length > AppState.system.maxLogs) {
+      AppState.system.logEntries.length = AppState.system.maxLogs;
+    }
+    AppUI.renderLog();
+  },
+  generateContextual() {
+    const { kelvin, brightness, score, urgency, reason,
+            sleepPressure, circadianPhase, biologicalAlertness } = AppState.circadian;
+    const { cloudCover }    = AppState.weather;
+    const { sleepDebtMin }  = AppState.user;
+
+    // Always log the decision reason when urgency is not low
+    if (urgency !== 'low' && reason) {
+      this.add('decision', reason, urgency === 'high' ? 'warning' : 'info');
+      return;
+    }
+
+    // Build a pool of contextually relevant messages
+    const pool = [
+      { type:'circadian', msg: t('log_ramp', { k: kelvin.toLocaleString(), b: brightness }), sev:'info' },
+      { type:'weather',   msg: t('log_cloud', { v: cloudCover, k: Math.round((1 - cloudCover/100) * 1200 + 200) }),
+                          sev: cloudCover > 80 ? 'warning' : 'info' },
+      { type:'decision',  msg: reason || t('log_ramp', { k: kelvin.toLocaleString(), b: brightness }), sev:'info' },
+    ];
+    // Bio-metric messages
+    if (sleepPressure != null) pool.push({
+      type:'circadian',
+      msg: `S-process: ${Math.round(sleepPressure*100)}% | C-phase: ${Math.round(circadianPhase*100)}% | Alertness: ${Math.round((biologicalAlertness||0)*100)}%`,
+      sev: sleepPressure > 0.7 ? 'warning' : 'info'
+    });
+    if (sleepDebtMin > 10) pool.push({
+      type:'circadian', msg: t('log_debt', { m: sleepDebtMin, e: Math.round(sleepDebtMin * 0.7) }), sev:'warning'
+    });
+    if (score >= 88) pool.push({
+      type:'decision', msg: t('log_peak', { k: kelvin.toLocaleString() }), sev:'info'
+    });
+
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    this.add(pick.type, pick.msg, pick.sev);
+  }
+};
+
+/* ════════════════════════════════════════
+   HARDWARE HOOKS — Future-Ready Stubs
+   All methods are async and log structured output only.
+   No real API calls are made.
+   ════════════════════════════════════════ */
+const HardwareHooks = {
+  async connectToAppleHealth() {
+    AILog.add('user', t('log_apple'), 'info');
+    AppUI.showHookFeedback('hw_apple', 'Connected (stub)');
+  },
+  async connectToOura() {
+    AILog.add('user', t('log_oura'), 'info');
+    AppUI.showHookFeedback('hw_oura', 'Connected (stub)');
+  },
+  // Alias used in prompt spec
+  async syncToOura() { return this.connectToOura(); },
+
+  async syncWithPhilipsHue(kelvin, brightness) {
+    const k = kelvin     || AppState.circadian.kelvin;
+    const b = brightness || AppState.circadian.brightness;
+    AILog.add('decision', t('log_hue_sync', { k: k.toLocaleString(), b }), 'info');
+    AppUI.showHookFeedback('hw_hue', `${k.toLocaleString()}K @ ${b}%`);
+  },
+  // Alias used in prompt spec
+  async syncToPhilipsHue(k, b) { return this.syncWithPhilipsHue(k, b); },
+};
+
+/* ════════════════════════════════════════
+   AI RECOMMENDATION ENGINE
+   Core reasoning brain of the Circadian OS.
+
+   Architecture:
+     generate(context) → async entry point
+       └─ mockAI(context) → intelligent rule-based fallback (MVP)
+       └─ [future] callLLM(context) → real LLM API (Claude / GPT)
+
+   Strict output contract:
+   { action: string, reason: string, urgency: "low"|"medium"|"high" }
+
+   No undefined values allowed — every branch MUST return all three fields.
+   ════════════════════════════════════════ */
+class AIRecommendationEngine {
+  constructor() {
+    // Preserve last recommendation for log de-duplication
+    this._last = null;
+  }
+
+  /**
+   * generate(context) — async entry point.
+   * In MVP: delegates to mockAI() immediately.
+   * In production: await callLLM(context) with mockAI() as fallback.
+   *
+   * @param {{ score, phase, energy, cloud, hour, sleepPressure, circadianPhase }} context
+   * @returns {Promise<{ action: string, reason: string, urgency: "low"|"medium"|"high" }>}
+   */
+  async generate(context) {
+    // ── Future: real LLM call ──────────────────────────────────────
+    // try {
+    //   return await this.callLLM(context);
+    // } catch(e) {
+    //   console.warn('[AIRecommendationEngine] LLM unreachable — using mockAI fallback');
+    //   return this.mockAI(context);
+    // }
+    // ──────────────────────────────────────────────────────────────
+
+    // MVP: intelligent rule-based reasoning
+    const rec = this.mockAI(context);
+    this._last = { ...rec, timestamp: new Date().toISOString(), context };
+    return rec;
+  }
+
+  /**
+   * mockAI(context) — deterministic reasoning layer.
+   * Evaluates context across 7 priority tiers.
+   * Always returns the strict { action, reason, urgency } contract.
+   */
+  mockAI(context) {
+    const { score, phase, energy, cloud, hour,
+            sleepPressure = 0, circadianPhase = 0.5 } = context;
+
+    // ── Tier 1: Melatonin window (evening / pre-sleep) ──
+    if (phase === 'phase_evening' || phase === 'phase_sleep' || hour >= 20) {
+      return {
+        action:  'Reduce blue light immediately',
+        reason:  'Melatonin production window active. High blue-light exposure suppresses onset by up to 3 hours.',
+        urgency: 'high',
+      };
+    }
+
+    // ── Tier 2: Critical sleep pressure + low alertness ──
+    if (sleepPressure > 0.72 && circadianPhase < 0.35) {
+      return {
+        action:  'Engage wake-up light protocol at maximum ramp',
+        reason:  `Sleep pressure critical (S=${Math.round(sleepPressure*100)}%). Circadian phase low. Aggressive light therapy required.`,
+        urgency: 'high',
+      };
+    }
+
+    // ── Tier 3: Low circadian score ──
+    if (score < 35) {
+      return {
+        action:  'Increase light intensity to 6000K',
+        reason:  `Circadian activation score critically low (${score}/100). Light deficit likely causing biological misalignment.`,
+        urgency: 'high',
+      };
+    }
+
+    // ── Tier 4: Heavy cloud cover overcast ──
+    if (cloud > 85) {
+      return {
+        action:  'Boost supplemental lighting by +1800K above baseline',
+        reason:  `Cloud cover ${cloud}%. Natural photon flux near zero. Full artificial compensation required.`,
+        urgency: 'medium',
+      };
+    }
+
+    // ── Tier 5: Moderate score + low energy ──
+    if (score < 55 && energy <= 4) {
+      return {
+        action:  'Apply energising light protocol (5000–5500K)',
+        reason:  `Combined low score (${score}) and energy (${energy}/10). Light stimulus can improve alertness within 20 min.`,
+        urgency: 'medium',
+      };
+    }
+
+    // ── Tier 6: Moderate cloud, score recovering ──
+    if (cloud > 55 && score < 70) {
+      return {
+        action:  'Maintain elevated lighting — monitor for improvement',
+        reason:  `Partial cloud cover (${cloud}%) reducing natural light. Score at ${score}/100 — supplemental arc active.`,
+        urgency: 'medium',
+      };
+    }
+
+    // ── Tier 7: System stable ──
+    return {
+      action:  'Maintain current lighting profile',
+      reason:  `System stable. Score ${score}/100. Circadian arc tracking well. No intervention required.`,
+      urgency: 'low',
+    };
+  }
+
+  /**
+   * callLLM(context) — production LLM stub (not connected).
+   * Swap URL + auth headers for Claude / OpenAI / local Ollama.
+   */
+  async callLLM(context) {
+    const res = await fetch('https://YOUR_LLM_ENDPOINT/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer YOUR_KEY' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 120,
+        messages: [{
+          role: 'user',
+          content: `You are a circadian lighting AI. Given: ${JSON.stringify(context)}.
+Return ONLY valid JSON: {"action":"...","reason":"...","urgency":"low|medium|high"}`
+        }]
+      })
+    });
+    const data = await res.json();
+    return JSON.parse(data.content[0].text);
+  }
+}
+
+
+/* ════════════════════════════════════════
+   LIGHT CONTROLLER — Hardware Abstraction Layer
+   MVP: console.log simulation only.
+   Production: replace setLight() body with
+   Philips Hue / Home Assistant API calls.
+   ════════════════════════════════════════ */
+const LightController = {
+  /**
+   * setLight(kelvin, brightness) — apply light prescription.
+   * @param {number} kelvin      — colour temperature (1800–6500K)
+   * @param {number} brightness  — percentage (0–100)
+   */
+  setLight(kelvin, brightness) {
+    const k = Math.round(Math.min(6500, Math.max(1800, kelvin)));
+    const b = Math.round(Math.min(100,  Math.max(0, brightness)));
+
+    // ── MVP simulation: structured console output ──
+    console.log(
+      `%c[LightController] setLight → ${k.toLocaleString()}K @ ${b}%`,
+      'color:#e8a44a;font-family:monospace;font-weight:bold;'
+    );
+    console.table({ kelvin: k, brightness: b, timestamp: new Date().toISOString() });
+
+    // ── Future hook: uncomment + implement for real hardware ──
+    // await PhilipsHue.setGroup('Living Room', { ct: kelvinToCT(k), bri: Math.round(b / 100 * 254) });
+    // await HomeAssistant.callService('light.turn_on', { entity_id: 'light.main', kelvin: k, brightness_pct: b });
+  },
+
+  /** Convert Kelvin to Philips Hue CT (mired) — ready for production */
+  kelvinToCT(k) { return Math.round(1_000_000 / k); },
+};
+/* ════════════════════════════════════════
+   LUXSYNC ENGINE — Main Orchestrator
+   Five-layer pipeline per tick:
+     Data → Biological → Decision → AI → Execution
+
+   Auto Mode: executes LightController only when
+   AI urgency is "medium" or "high" (not "low").
+   ════════════════════════════════════════ */
+const LuxSyncEngine = {
+  /** AIRecommendationEngine instance — one per engine lifecycle. */
+  ai: new AIRecommendationEngine(),
+
+  /** Boot — immediate tick + 5-second interval. */
+  start() {
+    this.tick('boot');
+    AppState.system.tickInterval = setInterval(() => this.tick(), 5000);
+  },
+
+  /** External trigger (user input, lang change, etc.). */
+  trigger(source = 'auto') { this.tick(source); },
+
+  /**
+   * tick() — full async computation cycle:
+   *  1. EnvironmentModel  — fetch weather if stale
+   *  2. CircadianModel    — S + C processes → biological alertness
+   *  3. DecisionEngine    — light prescription { score, phase, kelvin, brightness, urgency, reason }
+   *  4. AIRecommendationEngine.generate() → { action, reason, urgency }
+   *  5. Auto Mode         — execute LightController only if AI urgency !== "low"
+   *  6. AppState update   — lastUpdate + lastAIDecision
+   *  7. UI refresh        — simulator, dashboard, sun arc, score ring
+   *  8. AI log            — real AI reasoning output
+   */
+  async tick(source = 'auto') {
+    // ── 1. Data Layer ─────────────────────────────────────────────
+    if (EnvironmentModel.shouldFetch()) EnvironmentModel.fetch();
+
+    // ── 2. Biological Layer ────────────────────────────────────────
+    const bio = CircadianModel.compute();
+    // bio = { sleepPressure, circadianPhase, biologicalAlertness }
+
+    // ── 3. Decision Layer ──────────────────────────────────────────
+    const decision = DecisionEngine.decide();
+    // decision = { score, phase, kelvin, brightness, urgency, reason }
+
+    // ── 4. AI Layer ────────────────────────────────────────────────
+    const aiContext = {
+      score:          AppState.circadian.score,
+      phase:          AppState.circadian.phase,
+      energy:         AppState.user.energyLevel,
+      cloud:          AppState.weather.cloudCover,
+      hour:           new Date().getHours(),
+      sleepPressure:  bio.sleepPressure,
+      circadianPhase: bio.circadianPhase,
+    };
+    const aiDecision = await this.ai.generate(aiContext);
+    // aiDecision = { action, reason, urgency }
+
+    // ── 5. Execution Layer ─────────────────────────────────────────
+    // Auto Mode fires ONLY when AI urgency is medium or high
+    if (AppState.ui.autoMode && aiDecision.urgency !== 'low') {
+      LightController.setLight(decision.kelvin, decision.brightness);
+    }
+
+    // ── 6. State ───────────────────────────────────────────────────
+    AppState.system.lastUpdate     = new Date().toISOString();
+    AppState.system.lastAIDecision = aiDecision;
+
+    // ── 7. UI Refresh ──────────────────────────────────────────────
+    AppUI.updateSimulator();
+    AppUI.updateDashboard();
+    AppUI.drawSunArc();
+    AppUI.drawScoreRing();
+
+    // ── 8. AI Log ──────────────────────────────────────────────────
+    // On user/boot triggers always log; on auto ~40% sample rate
+    if (source === 'user' || source === 'boot' || Math.random() < 0.4) {
+      AILog.fromAI(aiDecision);
+    }
+  },
+
+  /**
+   * toggleAutoMode() — flip Auto Mode ON / OFF.
+   * Updates AppState, button visuals, and logs the change.
+   */
+  toggleAutoMode() {
+    AppState.ui.autoMode = !AppState.ui.autoMode;
+    const on = AppState.ui.autoMode;
+
+    const btn  = document.getElementById('autoModeBtn');
+    const dot  = document.getElementById('autoModeDot');
+    const stat = document.getElementById('autoModeStatus');
+
+    if (btn) {
+      btn.style.borderColor = on ? 'rgba(232,164,74,0.45)' : 'var(--border)';
+      btn.style.background  = on ? 'rgba(232,164,74,0.07)' : 'rgba(8,12,20,0.6)';
+    }
+    if (dot) {
+      dot.style.background = on ? 'var(--amber)' : 'var(--muted-dim)';
+      dot.style.animation  = on ? 'statusPulse 2s ease-in-out infinite' : 'none';
+    }
+    if (stat) {
+      stat.style.color = on ? 'var(--amber)' : 'var(--muted-dim)';
+      stat.textContent = t(on ? 'auto_on' : 'auto_off');
+    }
+
+    AILog.add('decision', t(on ? 'auto_log_on' : 'auto_log_off'), 'info');
+    // Execute immediately if turned on and last AI decision warrants it
+    const last = AppState.system.lastAIDecision;
+    if (on && last && last.urgency !== 'low') {
+      LightController.setLight(AppState.circadian.kelvin, AppState.circadian.brightness);
+    }
+  }
+};
+
+// Backward-compat alias so any legacy call to AutomationEngine still works
+const AutomationEngine = LuxSyncEngine;
+
+/* ════════════════════════════════════════
+   APP UI — All DOM Rendering
+   ════════════════════════════════════════ */
+const AppUI = {
+  // ── Simulator ──
+  updateSimulator() {
+    const { wakeHour, month, energyLevel } = AppState.user;
+    const { kelvin, brightness, rampMin, score, phase, alertness } = AppState.circadian;
+    const decision = DecisionEngine.decide();
+
+    // Wake time display
+    const h = Math.floor(wakeHour), m = wakeHour % 1 === 0.5 ? '30' : '00';
+    const wakeEl = document.getElementById('wakeDisplay');
+    if (wakeEl) wakeEl.textContent = `${String(h).padStart(2,'0')}:${m}`;
+
+    const moodEl = document.getElementById('moodDisplay');
+    if (moodEl) moodEl.textContent = `${energyLevel} / 10`;
+
+    // Recipe values
+    this._set('kelvinVal', kelvin.toLocaleString());
+    this._set('brightnessVal', brightness);
+    this._set('durationVal', rampMin);
+
+    // Decision note
+    this._set('aiDecisionNote', decision.reason);
+    this._set('circPhase', t(phase));
+    this._set('circAlert', alertness);
+
+    // Room preview
+    this.drawRoomPreview(kelvin, brightness / 100);
+  },
+
+  // ── Dashboard ──
+  updateDashboard() {
+    const { score, kelvin, brightness } = AppState.circadian;
+    const { cloudCover, uvIndex, temperature, icon, detail } = AppState.weather;
+    const { sleepScore } = AppState.user;
+
+    // Sleep card
+    this._set('dashSleep', sleepScore);
+    this._bar('sleepBar', sleepScore);
+
+    // Light card
+    this._set('dashKelvin', kelvin.toLocaleString());
+    this._set('dashBrightUnit', `Kelvin · ${brightness}%`);
+    this._bar('kelvinBar', brightness);
+
+    // Weather card
+    this._set('dashWeatherIcon', icon);
+    this._set('dashWeatherDetail', detail);
+    this._bar('uvBar', Math.min(100, uvIndex * 15));
+
+    // SAD risk
+    const sadRisk = cloudCover > 80 ? t('urgency_high') : cloudCover > 50 ? t('urgency_medium') : t('urgency_low');
+    this._set('dashSAD', sadRisk);
+
+    // Light plan
+    this.renderLightPlan();
+  },
+
+  updateWeatherCard() {
+    const { icon, detail, usingFallback } = AppState.weather;
+    this._set('dashWeatherIcon', icon || '☁️');
+    this._set('dashWeatherDetail', detail || '—');
+    const badge = document.getElementById('fallbackBadge');
+    if (badge) {
+      badge.style.display = usingFallback ? 'inline-block' : 'none';
+      badge.textContent = t('fallback_badge');
+    }
+  },
+
+  // ── Light Plan ──
+  renderLightPlan() {
+    const plan = [
+      { time:'06:30', label: t('phase_wake'), k:2700, c:'#e8a44a' },
+      { time:'08:00', label: t('phase_alertness'), k:5000, c:'#93c5fd' },
+      { time:'12:00', label: t('phase_afternoon'), k:6500, c:'#bfdbfe' },
+      { time:'18:00', label: t('phase_evening'), k:3500, c:'#f2c47a' },
+      { time:'21:30', label: t('phase_sleep'), k:1800, c:'#b45309' },
+    ];
+    const el = document.getElementById('lightPlan');
+    if (!el) return;
+    el.innerHTML = plan.map(p => `
+      <div style="text-align:center;padding:0.75rem 0.5rem;">
+        <div style="font-family:var(--font-mono);font-size:0.62rem;color:var(--muted-dim);margin-bottom:0.4rem;">${p.time}</div>
+        <div style="width:32px;height:32px;border-radius:50%;background:${p.c};opacity:0.85;margin:0 auto 0.5rem;box-shadow:0 0 12px ${p.c}55;"></div>
+        <div style="font-size:0.75rem;color:#c8d4e8;">${p.label}</div>
+        <div style="font-family:var(--font-mono);font-size:0.6rem;color:var(--muted-dim);">${p.k.toLocaleString()}K</div>
+      </div>`).join('');
+  },
+
+  // ── AI Log ──
+  renderLog() {
+    const el = document.getElementById('aiLog');
+    if (!el) return;
+
+    el.innerHTML = AppState.system.logEntries.map((e, i) => {
+      const urgencyColor = e.urgency === 'high'   ? '#f87171'
+                         : e.urgency === 'medium' ? '#e8a44a'
+                         : 'rgba(136,153,187,0.5)';
+      const urgencyLabel = e.urgency ? e.urgency.toUpperCase() : '';
+
+      // ── Rich AI entry (has action + detail + urgency) ──
+      if (e.isAI && e.detail) {
+        return `
+          <div class="log-line ${e.severity !== 'info' ? `log-severity-${e.severity}` : ''}"
+               style="animation:logFadeIn 0.3s ease ${i * 0.05}s both;flex-direction:column;gap:0.2rem;padding:0.45rem 0;">
+            <div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;">
+              <span class="log-time">${e.timestamp}</span>
+              <span class="log-type decision">🤖 AI</span>
+              <span class="log-msg" style="font-weight:500;color:#c8d4e8;">${e.message}</span>
+              <span style="margin-left:auto;font-family:var(--font-mono);font-size:0.58rem;
+                           padding:0.1rem 0.4rem;border-radius:2px;border:1px solid ${urgencyColor};
+                           color:${urgencyColor};flex-shrink:0;">${urgencyLabel}</span>
+            </div>
+            <div style="font-size:0.72rem;color:var(--muted);line-height:1.45;padding-left:0.1rem;
+                        opacity:0.8;">${e.detail}</div>
+          </div>`;
+      }
+
+      // ── Standard log entry ──
+      return `
+        <div class="log-line ${e.severity !== 'info' ? `log-severity-${e.severity}` : ''}"
+             style="animation:logFadeIn 0.3s ease ${i * 0.05}s both;">
+          <span class="log-time">${e.timestamp}</span>
+          <span class="log-type ${e.type}">${e.type}</span>
+          <span class="log-msg">${e.message}</span>
+        </div>`;
+    }).join('');
+
+    const count = document.getElementById('logCount');
+    if (count) count.textContent = `${AppState.system.logEntries.length} entries`;
+  },
+
+  // ── Room Preview Canvas ──
+  drawRoomPreview(kelvin, brightness) {
+    const canvas = document.getElementById('roomCanvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = canvas.offsetWidth * dpr;
+    canvas.height = canvas.offsetHeight * dpr;
+    ctx.scale(dpr, dpr);
+    const w = canvas.offsetWidth, h = canvas.offsetHeight;
+    const t_ = (kelvin - 1000) / 5500;
+    const r = 255, g = Math.min(255, Math.round(150 + t_ * 105)), b_ = Math.min(255, Math.round(t_ < 0.5 ? 50 + t_ * 150 : 125 + (t_-0.5)*260));
+    ctx.fillStyle = `rgba(${r},${g},${b_},${brightness * 0.12})`; ctx.fillRect(0,0,w,h);
+    const glow = ctx.createRadialGradient(w/2, 0, 0, w/2, 0, w * 0.9);
+    glow.addColorStop(0, `rgba(${r},${g},${b_},${brightness * 0.65})`);
+    glow.addColorStop(1, 'rgba(8,12,20,0)');
+    ctx.fillStyle = glow; ctx.fillRect(0,0,w,h);
+    ctx.fillStyle = `rgba(${r},${g},${b_},0.8)`;
+    ctx.font = `${11}px DM Mono, monospace`; ctx.textAlign = 'center';
+    ctx.fillText(`${kelvin.toLocaleString()}K · ${Math.round(brightness*100)}%`, w/2, h/2+4);
+  },
+
+  // ── Circadian Score Ring ──
+  drawScoreRing() {
+    const canvas = document.getElementById('scoreRing');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const score = AppState.circadian.score;
+    const cx = 60, cy = 60, r = 48, lw = 8;
+    ctx.clearRect(0,0,120,120);
+    // Track
+    ctx.beginPath(); ctx.arc(cx,cy,r,-Math.PI/2,Math.PI*1.5); ctx.strokeStyle='rgba(136,153,187,0.12)'; ctx.lineWidth=lw; ctx.stroke();
+    // Fill
+    const end = -Math.PI/2 + (score/100) * Math.PI * 2;
+    const grad = ctx.createLinearGradient(cx-r,cy,cx+r,cy);
+    grad.addColorStop(0,'#e8a44a'); grad.addColorStop(1,'#f2c47a');
+    ctx.beginPath(); ctx.arc(cx,cy,r,-Math.PI/2,end); ctx.strokeStyle=grad; ctx.lineWidth=lw; ctx.lineCap='round'; ctx.stroke();
+    // Score text
+    ctx.fillStyle='#e8a44a'; ctx.font='bold 20px Cormorant Garamond, serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(score, cx, cy-4);
+    ctx.fillStyle='rgba(136,153,187,0.6)'; ctx.font='9px DM Mono, monospace';
+    ctx.fillText('/100', cx, cy+12);
+  },
+
+  // ── Sun Arc Canvas — Scientific Edition ──
+  drawSunArc() {
+    const canvas = document.getElementById('sunArcCanvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    // Height increased for labels
+    canvas.width  = rect.width  * dpr;
+    canvas.height = 230 * dpr;
+    ctx.scale(dpr, dpr);
+    const W = rect.width, H = 230;
+
+    // Layout padding
+    const pL=52, pR=24, pT=28, pB=42;
+    const cW = W - pL - pR, cH = H - pT - pB;
+    ctx.clearRect(0, 0, W, H);
+
+    // Guard against NaN
+    const sr = isFinite(AppState.weather.sunrise) ? AppState.weather.sunrise : 7.5;
+    const ss = isFinite(AppState.weather.sunset)  ? AppState.weather.sunset  : 17.0;
+    const now = new Date();
+    const currentHour = now.getHours() + now.getMinutes() / 60;
+    const wakeH = AppState.user.wakeHour;
+
+    // ── helpers ──
+    const toX = h  => pL + ((h - 4) / 18) * cW;
+    const toY = v  => pT + cH - Math.max(0, Math.min(1, v)) * cH;
+    const natCurve = h => {
+      const mid = (sr + ss) / 2, half = (ss - sr) / 2;
+      return half > 0 ? Math.max(0, 1 - Math.pow((h - mid) / half, 2)) : 0;
+    };
+    const luxCurve = h => {
+      const boost = Math.min(1, AppState.weather.lightDeficit * 0.9);
+      const nat = natCurve(h);
+      let lux = nat;
+      if (h >= wakeH     && h < wakeH + 2)  lux = Math.max(lux, boost * ((h - wakeH) / 2));
+      if (h >= wakeH + 2 && h < 14)         lux = Math.max(lux, boost);
+      if (h >= 14        && h < 18)          lux = Math.max(lux, boost * (1 - (h - 14) / 8));
+      if (h >= 18)                           lux = Math.min(lux, Math.max(0, (21 - h) / 3 * 0.25));
+      return Math.max(0, Math.min(1, lux));
+    };
+
+    // ── Y-axis — Light Intensity scale ──
+    [0, 25, 50, 75, 100].forEach(pct => {
+      const y = toY(pct / 100);
+      ctx.beginPath();
+      ctx.strokeStyle = `rgba(136,153,187,${pct === 0 ? 0.15 : 0.05})`;
+      ctx.lineWidth = 1;
+      ctx.moveTo(pL, y); ctx.lineTo(pL + cW, y); ctx.stroke();
+      ctx.fillStyle = 'rgba(136,153,187,0.3)';
+      ctx.font = `8px DM Mono, monospace`;
+      ctx.textAlign = 'right';
+      ctx.fillText(`${pct}%`, pL - 6, y + 3);
+    });
+    // Y-axis label (rotated)
+    ctx.save();
+    ctx.translate(12, pT + cH / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillStyle = 'rgba(136,153,187,0.3)';
+    ctx.font = '8px DM Mono, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(t('arc_intensity') || 'Light intensity', 0, 0);
+    ctx.restore();
+
+    // ── X-axis — Hour labels + grid ──
+    [4, 6, 8, 10, 12, 14, 16, 18, 20, 22].forEach(hr => {
+      const x = toX(hr);
+      ctx.beginPath();
+      ctx.strokeStyle = 'rgba(136,153,187,0.05)';
+      ctx.lineWidth = 1;
+      ctx.moveTo(x, pT); ctx.lineTo(x, pT + cH); ctx.stroke();
+      if (hr % 2 === 0) {
+        ctx.fillStyle = 'rgba(136,153,187,0.35)';
+        ctx.font = '8px DM Mono, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${String(hr).padStart(2,'0')}h`, x, H - 6);
+      }
+    });
+
+    // ── Natural light fill ──
+    const natPoints = [];
+    for (let h = 4; h <= 22.01; h += 0.05) natPoints.push({ x: toX(h), y: toY(natCurve(h)) });
+    ctx.beginPath();
+    natPoints.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+    ctx.lineTo(natPoints[natPoints.length - 1].x, toY(0));
+    ctx.lineTo(natPoints[0].x, toY(0));
+    ctx.closePath();
+    const natFill = ctx.createLinearGradient(0, pT, 0, pT + cH);
+    natFill.addColorStop(0, 'rgba(232,164,74,0.18)');
+    natFill.addColorStop(1, 'rgba(232,164,74,0.0)');
+    ctx.fillStyle = natFill; ctx.fill();
+    // Natural line
+    ctx.beginPath();
+    natPoints.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+    ctx.strokeStyle = 'rgba(232,164,74,0.75)'; ctx.lineWidth = 1.8;
+    ctx.lineJoin = 'round'; ctx.stroke();
+
+    // ── LuxSync arc fill ──
+    const luxPoints = [];
+    for (let h = 4; h <= 22.01; h += 0.05) luxPoints.push({ x: toX(h), y: toY(luxCurve(h)) });
+    ctx.beginPath();
+    luxPoints.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+    ctx.lineTo(luxPoints[luxPoints.length - 1].x, toY(0));
+    ctx.lineTo(luxPoints[0].x, toY(0));
+    ctx.closePath();
+    const luxFill = ctx.createLinearGradient(0, pT, 0, pT + cH);
+    luxFill.addColorStop(0, 'rgba(96,165,250,0.12)');
+    luxFill.addColorStop(1, 'rgba(96,165,250,0.0)');
+    ctx.fillStyle = luxFill; ctx.fill();
+    // LuxSync dashed line
+    ctx.beginPath();
+    luxPoints.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+    ctx.strokeStyle = 'rgba(96,165,250,0.85)'; ctx.lineWidth = 1.8;
+    ctx.setLineDash([5, 3]); ctx.lineJoin = 'round'; ctx.stroke();
+    ctx.setLineDash([]);
+
+    // ── Sunrise annotation ──
+    if (sr >= 4 && sr <= 22) {
+      const srX = toX(sr);
+      const srH = String(Math.floor(sr)).padStart(2,'0') + ':' + String(Math.round((sr % 1) * 60)).padStart(2,'0');
+      ctx.beginPath();
+      ctx.strokeStyle = 'rgba(232,164,74,0.4)'; ctx.lineWidth = 1;
+      ctx.setLineDash([2, 4]); ctx.moveTo(srX, pT + 10); ctx.lineTo(srX, pT + cH); ctx.stroke();
+      ctx.setLineDash([]);
+      // Sun icon
+      ctx.fillStyle = 'rgba(232,164,74,0.9)'; ctx.font = 'bold 10px Arial'; ctx.textAlign = 'center';
+      ctx.fillText('☀', srX, pT + 6);
+      ctx.font = '8px DM Mono, monospace';
+      ctx.fillStyle = 'rgba(232,164,74,0.7)';
+      ctx.fillText(srH, srX, pT + cH + 13);
+      ctx.fillStyle = 'rgba(136,153,187,0.4)';
+      ctx.fillText(t('arc_sunrise') || 'Sunrise', srX, pT + cH + 22);
+    }
+
+    // ── Sunset annotation ──
+    if (ss >= 4 && ss <= 22) {
+      const ssX = toX(ss);
+      const ssH = String(Math.floor(ss)).padStart(2,'0') + ':' + String(Math.round((ss % 1) * 60)).padStart(2,'0');
+      ctx.beginPath();
+      ctx.strokeStyle = 'rgba(180,100,30,0.4)'; ctx.lineWidth = 1;
+      ctx.setLineDash([2, 4]); ctx.moveTo(ssX, pT + 10); ctx.lineTo(ssX, pT + cH); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = 'rgba(212,120,60,0.85)'; ctx.font = 'bold 10px Arial'; ctx.textAlign = 'center';
+      ctx.fillText('🌅', ssX, pT + 6);
+      ctx.font = '8px DM Mono, monospace';
+      ctx.fillStyle = 'rgba(180,120,60,0.7)';
+      ctx.fillText(ssH, ssX, pT + cH + 13);
+      ctx.fillStyle = 'rgba(136,153,187,0.4)';
+      ctx.fillText(t('arc_sunset') || 'Sunset', ssX, pT + cH + 22);
+    }
+
+    // ── "You are here" indicator ──
+    if (currentHour >= 4 && currentHour <= 22) {
+      const nowX  = toX(currentHour);
+      const nowNat = natCurve(currentHour);
+      const nowY  = toY(nowNat);
+      const nowHH = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+
+      // Vertical line
+      ctx.beginPath();
+      ctx.strokeStyle = 'rgba(255,255,255,0.2)'; ctx.lineWidth = 1;
+      ctx.setLineDash([3, 4]); ctx.moveTo(nowX, pT); ctx.lineTo(nowX, pT + cH); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Outer ring
+      ctx.beginPath(); ctx.arc(nowX, nowY, 9, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(232,164,74,0.15)'; ctx.fill();
+      // Inner dot
+      ctx.beginPath(); ctx.arc(nowX, nowY, 5, 0, Math.PI * 2);
+      ctx.fillStyle = '#e8a44a'; ctx.fill();
+      ctx.strokeStyle = '#080c14'; ctx.lineWidth = 1.5; ctx.stroke();
+
+      // "NOW" label
+      const labelY = nowY > pT + 24 ? nowY - 16 : nowY + 22;
+      const labelAbove = nowY > pT + 24;
+
+      // Label pill background
+      const labelW = 46;
+      ctx.fillStyle = 'rgba(8,12,20,0.85)';
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(nowX - labelW/2, labelAbove ? labelY - 11 : labelY - 2, labelW, 14, 3)
+                     : ctx.rect(nowX - labelW/2, labelAbove ? labelY - 11 : labelY - 2, labelW, 14);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(232,164,74,0.5)'; ctx.lineWidth = 0.5; ctx.stroke();
+
+      ctx.fillStyle = '#e8a44a';
+      ctx.font = 'bold 8px DM Mono, monospace'; ctx.textAlign = 'center';
+      ctx.fillText(nowHH, nowX, labelAbove ? labelY : labelY + 9);
+    }
+
+    // ── LuxSync peak annotation ──
+    let luxPeak = 0, luxPeakH = wakeH + 2;
+    for (let h = 4; h <= 22; h += 0.1) {
+      const v = luxCurve(h);
+      if (v > luxPeak) { luxPeak = v; luxPeakH = h; }
+    }
+    if (luxPeak > 0.1 && luxPeakH >= 4 && luxPeakH <= 22) {
+      const pkX = toX(luxPeakH), pkY = toY(luxPeak);
+      ctx.beginPath(); ctx.arc(pkX, pkY, 3, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(96,165,250,0.9)'; ctx.fill();
+      ctx.fillStyle = 'rgba(96,165,250,0.6)'; ctx.font = '7px DM Mono,monospace'; ctx.textAlign = 'center';
+      ctx.fillText(t('arc_lux_peak') || 'LuxSync peak', pkX, pkY - 8);
+    }
+  },
+
+  // ── Waitlist Form ──
+  async submitWaitlist(inputId, formId, successId) {
+    const email = document.getElementById(inputId)?.value?.trim();
+    if (!email || !email.includes('@')) return;
+    const form = document.getElementById(formId);
+    const msg = document.getElementById(successId);
+    try {
+      await fetch('https://formspree.io/f/mzdknven', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ email, lang: AppState.ui.lang })
+      });
+    } catch(e) {}
+    if (form) form.style.display = 'none';
+    if (msg) msg.style.display = 'block';
+  },
+
+  scrollToForm() {
+    document.getElementById('hero-form')?.scrollIntoView({ behavior: 'smooth' });
+  },
+
+  toggleMenu() {
+    AppState.ui.menuOpen = !AppState.ui.menuOpen;
+    const menu = document.getElementById('mobileMenu');
+    const burger = document.getElementById('hamburger');
+    menu?.classList.toggle('open', AppState.ui.menuOpen);
+    burger?.classList.toggle('open', AppState.ui.menuOpen);
+  },
+
+  showHookFeedback(btnKey, msg) {
+    AILog.add('user', `${t(btnKey)}: ${msg}`, 'info');
+  },
+
+  // ── Helpers ──
+  _set(id, val) { const el=document.getElementById(id); if(el) el.textContent=val; },
+  _bar(id, pct) { const el=document.getElementById(id); if(el) el.style.width=`${Math.min(100,Math.max(0,pct))}%`; },
+};
+
+/* ════════════════════════════════════════
+   SUNRISE ANIMATION
+   ════════════════════════════════════════ */
+(function SunriseAnimation() {
+  const canvas = document.getElementById('sunriseCanvas');
+  const overlay = document.getElementById('sunriseOverlay');
+  const logo = document.getElementById('sLogo');
+  const tag = document.getElementById('sTagline');
+  const prog = document.getElementById('sProgress');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  function resize() { canvas.width=window.innerWidth; canvas.height=window.innerHeight; }
+  resize(); window.addEventListener('resize', resize);
+  let start = null;
+  const DUR = 3200;
+  const ease = t => t<0.5?2*t*t:-1+(4-2*t)*t;
+
+  function drawFrame(t) {
+    const e = ease(Math.min(t,1));
+    const w=canvas.width, h=canvas.height, hy=h*(0.68-e*0.18);
+    ctx.clearRect(0,0,w,h);
+    // Sky
+    const sky=ctx.createLinearGradient(0,0,0,hy);
+    sky.addColorStop(0,`rgba(8,12,20,${1-e*0.25})`);
+    sky.addColorStop(1,`rgba(${Math.floor(25+e*75)},${Math.floor(15+e*35)},8,1)`);
+    ctx.fillStyle=sky; ctx.fillRect(0,0,w,hy);
+    // Ground
+    const ground=ctx.createLinearGradient(0,hy,0,h);
+    ground.addColorStop(0,`rgba(${Math.floor(8+e*18)},12,20,1)`);
+    ground.addColorStop(1,'rgba(8,12,20,1)');
+    ctx.fillStyle=ground; ctx.fillRect(0,hy,w,h-hy);
+    // Glow
+    const glow=ctx.createRadialGradient(w/2,hy,0,w/2,hy,w*0.55);
+    glow.addColorStop(0,`rgba(232,164,74,${e*0.2})`);
+    glow.addColorStop(0.5,`rgba(180,80,20,${e*0.08})`);
+    glow.addColorStop(1,'rgba(8,12,20,0)');
+    ctx.fillStyle=glow; ctx.fillRect(0,0,w,h);
+    // Sun
+    if(e>0.3){
+      const sa=Math.min(1,(e-0.3)/0.35), sr=3+(e-0.3)*18;
+      const sg=ctx.createRadialGradient(w/2,hy,0,w/2,hy,sr*7);
+      sg.addColorStop(0,`rgba(255,225,155,${sa})`); sg.addColorStop(0.3,`rgba(232,164,74,${sa*0.5})`); sg.addColorStop(1,'rgba(232,164,74,0)');
+      ctx.fillStyle=sg; ctx.beginPath(); ctx.arc(w/2,hy,sr*7,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle=`rgba(255,245,210,${sa})`; ctx.beginPath(); ctx.arc(w/2,hy,sr,0,Math.PI*2); ctx.fill();
+    }
+    // Horizon
+    ctx.strokeStyle=`rgba(232,164,74,${e*0.45})`; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(0,hy); ctx.lineTo(w,hy); ctx.stroke();
+    // Logo
+    if(t>0.28){
+      const a=Math.min(1,(t-0.28)/0.45);
+      logo.style.color=`rgba(232,164,74,${a})`;
+      tag.style.color=`rgba(200,212,232,${a*0.8})`;
+      prog.style.background=`rgba(232,164,74,${a})`;
+      prog.style.width=`${Math.min(t,1)*80}px`;
+    }
+  }
+
+  function animate(ts) {
+    if(!start) start=ts;
+    const t=(ts-start)/DUR;
+    drawFrame(t);
+    if(t<1.15) requestAnimationFrame(animate);
+    else {
+      setTimeout(()=>{
+        overlay.classList.add('hidden');
+        setTimeout(()=>{ canvas.style.display='none'; overlay.style.display='none'; },1600);
+      }, 500);
+    }
+  }
+  requestAnimationFrame(animate);
+})();
+
+/* ════════════════════════════════════════
+   INTERSECTION OBSERVER — Scroll Animations
+   ════════════════════════════════════════ */
+const scrollObserver = new IntersectionObserver(entries => {
+  entries.forEach(e => { if(e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.15 });
+['step1','step2','step3'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) scrollObserver.observe(el);
+});
+
+/* ════════════════════════════════════════
+   NAV SCROLL
+   ════════════════════════════════════════ */
+window.addEventListener('scroll', () => {
+  document.getElementById('navbar')?.classList.toggle('scrolled', window.scrollY > 40);
+});
+
+/* ════════════════════════════════════════
+   KEYBOARD SHORTCUTS
+   ════════════════════════════════════════ */
+document.querySelectorAll('.hero-input').forEach(input => {
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      const id = input.id;
+      const formMap = { emailInput:'hero-form', emailInput2:'footer-form' };
+      const sucMap = { emailInput:'successMsg', emailInput2:'successMsg2' };
+      AppUI.submitWaitlist(id, formMap[id], sucMap[id]);
+    }
+  });
+});
+
+/* ════════════════════════════════════════
+   INITIALISE — Boot Sequence
+   1. Detect language
+   2. Apply i18n
+   3. Seed environment fallback (instant render)
+   4. Seed initial log entries
+   5. Sync slider positions
+   6. Attach mobile touch handlers
+   7. Boot LuxSyncEngine (tick loop)
+   ════════════════════════════════════════ */
+window.addEventListener('DOMContentLoaded', () => {
+  // 1. Detect language from URL path
+  const p = location.pathname;
+  if      (p.includes('index-ar')) AppState.ui.lang = 'ar';
+  else if (p.includes('index-fi')) AppState.ui.lang = 'fi';
+  else if (p.includes('index-sv')) AppState.ui.lang = 'sv';
+  else if (p.includes('index-no')) AppState.ui.lang = 'no';
+  else                             AppState.ui.lang = 'en';
+
+  // 2. Apply translations immediately
+  applyTranslations();
+
+  // 3. Seed EnvironmentModel with seasonal fallback so the UI is never blank
+  EnvironmentModel.useFallback();
+
+  // 4. Initial log entries — show system boot messages
+  AILog.add('circadian', t('log_wake'),         'info');
+  AILog.add('weather',   t('log_weather_fail'), 'warning');
+
+  // 5. Sync sliders with AppState values
+  const ws = document.getElementById('wakeSlider');
+  const ms = document.getElementById('moodSlider');
+  const ss = document.getElementById('seasonSelect');
+  if (ws) ws.value = AppState.user.wakeHour;
+  if (ms) ms.value = AppState.user.energyLevel;
+  if (ss) ss.value = AppState.user.month;
+
+  // 6. Mobile touch — prevent page scroll while dragging sliders
+  document.querySelectorAll('.sim-range').forEach(slider => {
+    slider.addEventListener('touchstart', e => { e.stopPropagation(); }, { passive: true });
+    slider.addEventListener('touchmove',  e => { e.stopPropagation(); }, { passive: true });
+  });
+
+  // 7. Boot the main engine
+  LuxSyncEngine.start();
+
+  // Resize handler for canvases
+  window.addEventListener('resize', () => {
+    AppUI.drawSunArc();
+    AppUI.drawRoomPreview(AppState.circadian.kelvin, AppState.circadian.brightness / 100);
+  });
+});
+</script>
+</body>
+</html>

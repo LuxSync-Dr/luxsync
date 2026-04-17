@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="description" content="Welcome to LuxSync — Your account is ready. Start syncing your smart lights with Helsinki sunrise data today."/>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Welcome to LuxSync ✦</title>
+  <meta name="robots" content="noindex" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&family=DM+Mono:wght@300;400&family=Outfit:wght@300;400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { background:#080c14; color:#c8d4e8; font-family:'Outfit',sans-serif;
+           min-height:100vh; display:flex; align-items:center; justify-content:center;
+           padding:2rem; overflow:hidden; }
+    .aurora { position:fixed; border-radius:50%; filter:blur(80px); pointer-events:none; }
+    @keyframes fadeUp { from{opacity:0;transform:translateY(24px)} to{opacity:1;transform:translateY(0)} }
+    @keyframes pulse { 0%,100%{box-shadow:0 0 0 0 rgba(232,164,74,0.3)} 50%{box-shadow:0 0 0 20px rgba(232,164,74,0)} }
+    .animate { animation:fadeUp 0.9s cubic-bezier(.16,1,.3,1) both; }
+    .d1{animation-delay:0.1s} .d2{animation-delay:0.25s} .d3{animation-delay:0.4s} .d4{animation-delay:0.55s}
+    .check-circle { width:72px;height:72px;border-radius:50%;border:1px solid rgba(232,164,74,0.4);
+                    display:flex;align-items:center;justify-content:center;font-size:2rem;
+                    margin:0 auto 2rem;animation:pulse 2.5s infinite; }
+    .step-item { display:flex;align-items:flex-start;gap:1rem;padding:1rem 0;border-bottom:1px solid rgba(255,255,255,0.04); }
+    .step-num { font-family:'DM Mono',monospace;font-size:0.65rem;color:#e8a44a;opacity:0.7;flex-shrink:0;margin-top:2px; }
+    .step-text { font-size:0.87rem;color:#8899bb;line-height:1.65; }
+    .step-text strong { color:#c8d4e8; }
+  
+@media(max-width:768px){
+  body{font-size:15px}
+  main{padding:3rem 1rem!important}
+  h1{font-size:clamp(1.8rem,6vw,3rem)!important}
+  nav{padding:0.75rem 1rem!important}
+  footer{flex-direction:column;text-align:center}
+}
+</style>
+</head>
+<body>
+
+  <!-- Aurora glows -->
+  <div class="aurora" style="width:500px;height:500px;background:radial-gradient(circle,rgba(232,164,74,0.08) 0%,transparent 70%);top:-100px;left:50%;transform:translateX(-50%)"></div>
+  <div class="aurora" style="width:300px;height:300px;background:radial-gradient(circle,rgba(212,112,74,0.05) 0%,transparent 70%);bottom:0;right:0"></div>
+
+  <div style="max-width:520px;width:100%;text-align:center;position:relative;z-index:1;">
+
+    <div class="check-circle animate">✦</div>
+
+    <p class="animate d1" style="font-family:'DM Mono',monospace;font-size:0.65rem;letter-spacing:0.3em;color:#e8a44a;opacity:0.7;text-transform:uppercase;margin-bottom:0.75rem;">Payment confirmed</p>
+
+    <h1 class="animate d2" style="font-family:'Cormorant Garamond',serif;font-size:clamp(2rem,6vw,3.5rem);font-weight:300;color:#fff;line-height:1.1;margin-bottom:1rem;">
+      Welcome to<br><em style="font-style:italic;color:#e8a44a;">your first sunrise</em>
+    </h1>
+
+    <p class="animate d3" style="font-size:0.9rem;color:#8899bb;line-height:1.7;margin-bottom:2.5rem;">
+      Your LuxSync account is being set up. Check your email for setup instructions — you will be syncing your lights with Helsinki's sky within minutes.
+    </p>
+
+    <!-- Next steps -->
+    <div class="animate d3" style="background:rgba(17,29,53,0.6);border:1px solid rgba(232,164,74,0.12);padding:1.5rem;text-align:left;margin-bottom:2rem;">
+      <p style="font-family:'DM Mono',monospace;font-size:0.65rem;letter-spacing:0.2em;color:#e8a44a;opacity:0.7;text-transform:uppercase;margin-bottom:1rem;">What happens next</p>
+
+      <div class="step-item">
+        <span class="step-num">01</span>
+        <p class="step-text"><strong>Check your email</strong> — Your account credentials and a setup guide will arrive within 5 minutes.</p>
+      </div>
+      <div class="step-item">
+        <span class="step-num">02</span>
+        <p class="step-text"><strong>Connect your lights</strong> — Link your Philips Hue bridge or IKEA gateway in the app settings.</p>
+      </div>
+      <div class="step-item">
+        <span class="step-num">03</span>
+        <p class="step-text"><strong>Sync your wearable</strong> — Connect Garmin, Apple Health, or Oura to activate the AI circadian engine.</p>
+      </div>
+      <div class="step-item" style="border:none;">
+        <span class="step-num">04</span>
+        <p class="step-text"><strong>Sleep tonight</strong> — LuxSync will run its first calibration overnight. Wake up to your first optimised morning.</p>
+      </div>
+    </div>
+
+    <div class="animate d4" style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;">
+      <a href="index.html" style="font-size:0.78rem;letter-spacing:0.1em;text-transform:uppercase;color:#8899bb;text-decoration:none;border:1px solid rgba(136,153,187,0.2);padding:0.7rem 1.5rem;border-radius:2px;transition:all 0.2s;" onmouseover="this.style.borderColor='#e8a44a';this.style.color='#e8a44a'" onmouseout="this.style.borderColor='rgba(136,153,187,0.2)';this.style.color='#8899bb'">
+        ← Back to Home
+      </a>
+      <a href="mailto:hello@luxsync.fi" style="font-size:0.78rem;letter-spacing:0.1em;text-transform:uppercase;color:#080c14;background:#e8a44a;padding:0.7rem 1.5rem;border-radius:2px;text-decoration:none;font-weight:600;transition:background 0.2s;" onmouseover="this.style.background='#f0bc72'" onmouseout="this.style.background='#e8a44a'">
+        Contact Support
+      </a>
+    </div>
+
+    <p style="font-size:0.7rem;color:#8899bb;opacity:0.4;margin-top:2rem;font-family:'DM Mono',monospace;">
+      Receipt sent to your email &middot; <a href="privacy.html" style="color:#e8a44a;">Privacy Policy
+</body>
+</html>
